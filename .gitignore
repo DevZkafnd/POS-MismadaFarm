@@ -13,6 +13,11 @@
 # testing
 /coverage
 
+# artefak Playwright (tidak di-commit)
+/test-results/
+/playwright-report/
+/.playwright/
+
 # next.js
 /.next/
 /out/
