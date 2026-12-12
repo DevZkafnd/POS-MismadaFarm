@@ -112,10 +112,15 @@ export default function HalamanJual() {
 
   return (
     <div className="flex flex-col gap-4 pb-40">
-      <h1 className="flex items-center gap-2 text-xl font-bold">
-        <Ikon nama="jual" className="h-6 w-6" />
-        Jual
-      </h1>
+      <div className="flex flex-col gap-1">
+        <h1 className="flex items-center gap-2 text-xl font-bold">
+          <Ikon nama="jual" className="h-6 w-6" />
+          Jual Barang
+        </h1>
+        <p className="text-sm text-zinc-500">
+          Pilih cara memasukkan barang, lalu tekan <span className="font-medium">Bayar</span>.
+        </p>
+      </div>
 
       <div className="grid grid-cols-3 gap-2">
         {JALUR_INPUT.map((j) => (
@@ -385,7 +390,7 @@ function JalurManual({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium text-zinc-700">Lini usaha (F07)</label>
+        <label className="text-sm font-medium text-zinc-700">Lini usaha</label>
         <select
           value={idLini}
           onChange={(e) => setIdLini(Number(e.target.value))}
@@ -476,7 +481,9 @@ function Keranjang({
         </h2>
         {keranjang.length === 0 ? (
           <p className="rounded-xl border border-zinc-200 bg-white p-5 text-sm text-zinc-500 shadow-sm">
-            Belum ada item.
+            Belum ada item. Pindai barcode lewat tab <span className="font-medium">Pindai Barcode</span>,
+            atau pilih tab <span className="font-medium">Favorit</span> /{" "}
+            <span className="font-medium">Harga Manual</span> di atas.
           </p>
         ) : (
           <ul className="flex flex-col gap-2">
@@ -845,10 +852,19 @@ function DialogBayar({
               type="number"
               inputMode="numeric"
               min={0}
+              autoFocus
               value={dibayar}
               onChange={(e) => setDibayar(e.target.value)}
               className="mt-1 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-lg text-zinc-900"
             />
+            <button
+              type="button"
+              onClick={() => setDibayar(String(total))}
+              className="mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-emerald-600 bg-emerald-50 px-4 text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-100"
+            >
+              <Ikon nama="keuangan" className="h-4 w-4" />
+              Uang pas ({rupiah.format(total)})
+            </button>
 
             <p className="mt-3 text-sm text-zinc-500">Kembalian</p>
             <p className="text-xl font-bold">{rupiah.format(kembalian)}</p>
@@ -926,6 +942,12 @@ function DialogBayar({
           <p className="mt-3 flex items-center gap-2 text-sm font-medium text-red-700">
             <Ikon nama="peringatan" className="h-4 w-4 shrink-0" />
             {galat}
+          </p>
+        )}
+
+        {metode === "tunai" && dibayar === "" && (
+          <p className="mt-3 text-sm text-amber-700">
+            Isi uang diterima dulu (atau tekan “Uang pas”) supaya bisa disimpan.
           </p>
         )}
 

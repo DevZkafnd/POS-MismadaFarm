@@ -178,6 +178,10 @@ export default function HalamanPenerimaan() {
             </button>
           ))}
         </div>
+        <p className="text-xs text-zinc-500">
+          Tunai = dibayar sekarang. Kredit = dibayar nanti (menjadi hutang ke pemasok). Titipan =
+          barang titip dari pemasok, dibayar setelah laku.
+        </p>
 
         {jenis === "kredit" && (
           <>

@@ -38,9 +38,14 @@ export default function HalamanRekap() {
   const [versi, setVersi] = useState(0);
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-2">
-        <Ikon nama="rekap" className="h-6 w-6 text-emerald-700" />
-        <h1 className="text-xl font-bold">Rekap Kas Harian</h1>
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center gap-2">
+          <Ikon nama="rekap" className="h-6 w-6 text-emerald-700" />
+          <h1 className="text-xl font-bold">Rekap Kas Harian</h1>
+        </div>
+        <p className="text-sm text-zinc-500">
+          Tutup toko: catat kas awal, hitung uang fisik, lalu kunci bila sudah cocok.
+        </p>
       </div>
       <FormRekap key={versi} onSukses={() => setVersi((v) => v + 1)} />
     </div>
@@ -62,6 +67,7 @@ function FormRekap({ onSukses }: { onSukses: () => void }) {
   const [galatForm, setGalatForm] = useState<string | null>(null);
   const [menyimpan, setMenyimpan] = useState(false);
   const [pesan, setPesan] = useState<string | null>(null);
+  const [konfirmasiKunci, setKonfirmasiKunci] = useState(false);
 
   useEffect(() => {
     let batal = false;
@@ -116,6 +122,7 @@ function FormRekap({ onSukses }: { onSukses: () => void }) {
       return setGalatForm("Selisih wajib diberi keterangan sebelum dikunci.");
     }
     setMenyimpan(true);
+    setKonfirmasiKunci(false);
     setGalatForm(null);
     setPesan(null);
     try {
@@ -169,6 +176,9 @@ function FormRekap({ onSukses }: { onSukses: () => void }) {
       )}
 
       <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+        <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+          Langkah 1 — Kas awal
+        </p>
         <label className="text-sm font-medium text-zinc-700">Kas awal (Rp)</label>
         <input
           type="number"
@@ -196,6 +206,9 @@ function FormRekap({ onSukses }: { onSukses: () => void }) {
           </div>
         </div>
 
+        <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+          Langkah 2 — Hitung uang fisik di tangan
+        </p>
         <label className="text-sm font-medium text-zinc-700">Uang fisik dihitung (Rp)</label>
         <input
           type="number"
@@ -216,6 +229,13 @@ function FormRekap({ onSukses }: { onSukses: () => void }) {
           <span>{rupiah.format(selisih)}</span>
         </div>
 
+        {perluKeterangan && !terkunci && (
+          <p className="flex items-center gap-2 text-sm font-medium text-amber-800">
+            <Ikon nama="peringatan" className="h-4 w-4 shrink-0" />
+            Ada selisih. Tulis penyebabnya di bawah sebelum mengunci.
+          </p>
+        )}
+
         <label className="text-sm font-medium text-zinc-700">
           Keterangan selisih{perluKeterangan ? " (wajib)" : " (opsional)"}
         </label>
@@ -232,6 +252,12 @@ function FormRekap({ onSukses }: { onSukses: () => void }) {
         {pesan && <p className="text-sm text-emerald-700">{pesan}</p>}
 
         {!terkunci && (
+          <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+            Langkah 3 — Simpan atau kunci
+          </p>
+        )}
+
+        {!terkunci && !konfirmasiKunci && (
           <div className="flex flex-col gap-2 sm:flex-row">
             <button
               type="button"
@@ -240,17 +266,46 @@ function FormRekap({ onSukses }: { onSukses: () => void }) {
               className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 disabled:opacity-50"
             >
               <Ikon nama="centang" className="h-4 w-4" />
-              Simpan
+              Simpan dulu
             </button>
             <button
               type="button"
-              onClick={() => void kirim(true)}
+              onClick={() => setKonfirmasiKunci(true)}
               disabled={menyimpan}
               className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
             >
               <Ikon nama="centang" className="h-4 w-4" />
-              {menyimpan ? "Menyimpan…" : "Simpan & Kunci"}
+              Simpan &amp; Kunci
             </button>
+          </div>
+        )}
+
+        {!terkunci && konfirmasiKunci && (
+          <div className="flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
+            <p className="flex items-center gap-2 text-sm font-medium text-amber-900">
+              <Ikon nama="peringatan" className="h-4 w-4 shrink-0" />
+              Kunci rekap hari ini? Setelah dikunci, rekap tidak bisa diubah lagi.
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => setKonfirmasiKunci(false)}
+                disabled={menyimpan}
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 disabled:opacity-50"
+              >
+                <Ikon nama="tutup" className="h-4 w-4" />
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={() => void kirim(true)}
+                disabled={menyimpan}
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
+              >
+                <Ikon nama="centang" className="h-4 w-4" />
+                {menyimpan ? "Mengunci…" : "Ya, kunci sekarang"}
+              </button>
+            </div>
           </div>
         )}
 
