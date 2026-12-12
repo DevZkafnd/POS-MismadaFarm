@@ -1,0 +1,67 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { NextRequest } from "next/server";
+
+/**
+ * Regresi Y1 (Fase 2): `POST /api/barang` pernah hanya memakai `butuhSesi()`
+ * sehingga kasir bisa menambah barang lewat API. Uji ini memastikan endpoint
+ * menegakkan hak akses lewat `requireRole([pemilik, penerus_usaha])`.
+ *
+ * Lapisan bawah (rbac, http, next/server) dipalsukan agar uji fokus pada hak akses.
+ */
+
+const rbac = vi.hoisted(() => ({ requireRole: vi.fn(), butuhSesi: vi.fn() }));
+
+vi.mock("next/server", () => ({ connection: vi.fn(async () => {}) }));
+
+vi.mock("@/lib/auth/rbac", () => ({
+  requireRole: rbac.requireRole,
+  butuhSesi: rbac.butuhSesi,
+}));
+
+vi.mock("@/lib/http", () => {
+  class GalatHttp extends Error {
+    constructor(
+      readonly status: number,
+      readonly kode: string,
+      pesan: string,
+    ) {
+      super(pesan);
+      this.name = "GalatHttp";
+    }
+  }
+  return {
+    GalatHttp,
+    butuhDb: () => ({}),
+    responsGalat: (galat: unknown) =>
+      Response.json(
+        { pesan: "galat" },
+        { status: galat instanceof GalatHttp ? galat.status : 500 },
+      ),
+  };
+});
+
+import { GalatHttp } from "@/lib/http";
+import { POST } from "./route";
+
+const reqKosong = { json: async () => ({}) } as unknown as NextRequest;
+
+describe("POST /api/barang — hak akses (regresi Y1)", () => {
+  beforeEach(() => {
+    rbac.requireRole.mockReset();
+    rbac.butuhSesi.mockReset();
+  });
+
+  it("menegakkan peran lewat requireRole(pemilik, penerus_usaha)", async () => {
+    rbac.requireRole.mockResolvedValue({ peran: "pemilik" });
+    await POST(reqKosong);
+    expect(rbac.requireRole).toHaveBeenCalledTimes(1);
+    expect(rbac.requireRole).toHaveBeenCalledWith(["pemilik", "penerus_usaha"]);
+    expect(rbac.butuhSesi).not.toHaveBeenCalled();
+  });
+
+  it("menolak kasir dengan HTTP 403", async () => {
+    rbac.requireRole.mockRejectedValue(new GalatHttp(403, "akses_ditolak", "ditolak"));
+    const res = await POST(reqKosong);
+    expect(res.status).toBe(403);
+  });
+});
