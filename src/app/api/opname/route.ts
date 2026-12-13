@@ -13,7 +13,7 @@ import { skemaOpname } from "@/lib/validasi/opname";
  *
  * GET  /api/opname — daftar opname + rinciannya.
  * POST /api/opname — catat hasil hitung fisik. Stok BELUM berubah; perubahan
- *   hanya terjadi setelah disetujui penerus usaha (lihat /setujui).
+ *   hanya terjadi setelah disetujui Pemilik (lihat /setujui).
  */
 
 export async function GET() {

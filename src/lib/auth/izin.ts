@@ -1,5 +1,5 @@
 /**
- * Peta izin TERPUSAT per peran (Tabel 4.10 proposal).
+ * Peta izin TERPUSAT per peran.
  *
  * Satu sumber kebenaran hak akses untuk DUA lapisan:
  * - lapisan server: `requireIzin()` (src/lib/auth/rbac.ts) menolak permintaan 403.
@@ -10,6 +10,10 @@
  * - "lihat" = boleh membuka & membaca, tidak boleh mengubah.
  * - "ubah"  = boleh mengubah (sekaligus boleh melihat).
  * - null    = tidak boleh membuka sama sekali.
+ *
+ * Catatan: peran "penerus_usaha" DIHAPUS; seluruh haknya dialihkan ke Pemilik
+ * (permintaan pemilik toko — cukup dua peran: Pemilik & Kasir). Karena itu
+ * Pemilik kini berwenang penuh (ubah) atas hampir seluruh sumber daya.
  */
 import { PERAN, type NamaPeran } from "./peran";
 
@@ -51,135 +55,111 @@ export type SumberDaya = (typeof SUMBER_DAYA)[keyof typeof SUMBER_DAYA];
 const { LIHAT, UBAH } = AKSES;
 
 /**
- * Matriks hak akses tiap sumber daya (baris Tabel 4.10 + fitur pendukung).
+ * Matriks hak akses tiap sumber daya (dua peran: Pemilik & Kasir).
  * V → "ubah", L → "lihat", – → null.
  */
 export const PETA_IZIN: Record<SumberDaya, Record<NamaPeran, TingkatAkses | null>> = {
-  // Semua peran boleh memakai penuh.
+  // Dasbor: semua peran penuh.
   [SUMBER_DAYA.DASBOR]: {
     [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: UBAH,
-    [PERAN.PENERUS_USAHA]: UBAH,
   },
-  // Penjualan, retur pelanggan, dan pelunasan kasbon: Pemilik L, Kasir V, Penerus V.
+  // Penjualan: Pemilik & Kasir penuh.
   [SUMBER_DAYA.PENJUALAN]: {
-    [PERAN.PEMILIK]: LIHAT,
+    [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: UBAH,
-    [PERAN.PENERUS_USAHA]: UBAH,
   },
   [SUMBER_DAYA.RETUR_PELANGGAN]: {
-    [PERAN.PEMILIK]: LIHAT,
+    [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: UBAH,
-    [PERAN.PENERUS_USAHA]: UBAH,
   },
-  // Retur ke pemasok bukan tugas kasir (spesifikasi langkah 2).
+  // Retur ke pemasok bukan tugas kasir.
   [SUMBER_DAYA.RETUR_PEMASOK]: {
-    [PERAN.PEMILIK]: LIHAT,
+    [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: null,
-    [PERAN.PENERUS_USAHA]: UBAH,
   },
   [SUMBER_DAYA.KASBON]: {
-    [PERAN.PEMILIK]: LIHAT,
+    [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: UBAH,
-    [PERAN.PENERUS_USAHA]: UBAH,
   },
-  // Penerimaan barang: Pemilik L, Kasir V, Penerus V.
+  // Penerimaan barang: Pemilik & Kasir penuh.
   [SUMBER_DAYA.PENERIMAAN]: {
-    [PERAN.PEMILIK]: LIHAT,
+    [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: UBAH,
-    [PERAN.PENERUS_USAHA]: UBAH,
   },
   [SUMBER_DAYA.TITIP_JUAL]: {
-    [PERAN.PEMILIK]: LIHAT,
+    [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: UBAH,
-    [PERAN.PENERUS_USAHA]: UBAH,
   },
-  // Cek stok dan harga: semua peran (V V V).
+  // Cek stok & barang: semua peran penuh.
   [SUMBER_DAYA.CEK_STOK]: {
     [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: UBAH,
-    [PERAN.PENERUS_USAHA]: UBAH,
   },
-  // Ubah master barang (nama, barcode, satuan, stok minimum) & harga:
-  // Pemilik V — pemilik toko yang mengatur data barang; Penerus Usaha L (memantau); Kasir –.
+  // Master barang (nama, barcode, satuan, stok minimum) & harga: hanya Pemilik.
   [SUMBER_DAYA.MASTER_BARANG]: {
     [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: null,
-    [PERAN.PENERUS_USAHA]: LIHAT,
   },
   [SUMBER_DAYA.HARGA_BARANG]: {
     [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: null,
-    [PERAN.PENERUS_USAHA]: LIHAT,
   },
-  // Stok opname & persetujuan: hanya Penerus Usaha (V).
+  // Stok opname & persetujuannya (BR-08): kini Pemilik.
   [SUMBER_DAYA.OPNAME]: {
-    [PERAN.PEMILIK]: null,
+    [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: null,
-    [PERAN.PENERUS_USAHA]: UBAH,
   },
   [SUMBER_DAYA.OPNAME_SETUJUI]: {
-    [PERAN.PEMILIK]: null,
+    [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: null,
-    [PERAN.PENERUS_USAHA]: UBAH,
   },
-  // Hutang pemasok: Pemilik L, Kasir –, Penerus V.
+  // Hutang pemasok: Pemilik penuh; Kasir –.
   [SUMBER_DAYA.HUTANG_PEMASOK]: {
-    [PERAN.PEMILIK]: LIHAT,
+    [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: null,
-    [PERAN.PENERUS_USAHA]: UBAH,
   },
-  // Pengeluaran: Pemilik L, Kasir V, Penerus V.
+  // Pengeluaran & rekap harian: Pemilik & Kasir penuh.
   [SUMBER_DAYA.PENGELUARAN]: {
-    [PERAN.PEMILIK]: LIHAT,
+    [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: UBAH,
-    [PERAN.PENERUS_USAHA]: UBAH,
   },
-  // Rekap harian: Pemilik L, Kasir V, Penerus V.
   [SUMBER_DAYA.REKAP_HARIAN]: {
-    [PERAN.PEMILIK]: LIHAT,
+    [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: UBAH,
-    [PERAN.PENERUS_USAHA]: UBAH,
   },
-  // Pembatalan transaksi (BR-13): hanya Penerus Usaha.
+  // Pembatalan transaksi (BR-13): kini Pemilik.
   [SUMBER_DAYA.PEMBATALAN]: {
-    [PERAN.PEMILIK]: null,
+    [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: null,
-    [PERAN.PENERUS_USAHA]: UBAH,
   },
-  // Laporan & ekspor: Pemilik V, Kasir –, Penerus V.
+  // Laporan & ekspor: hanya Pemilik (kasir tidak melihat laba-rugi).
   [SUMBER_DAYA.LAPORAN]: {
     [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: null,
-    [PERAN.PENERUS_USAHA]: UBAH,
   },
   [SUMBER_DAYA.EKSPOR]: {
     [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: null,
-    [PERAN.PENERUS_USAHA]: UBAH,
   },
   // Kelola pengguna & hak akses: hanya Pemilik.
   [SUMBER_DAYA.KELOLA_PENGGUNA]: {
     [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: null,
-    [PERAN.PENERUS_USAHA]: null,
   },
   // Riwayat aktivitas: hanya Pemilik.
   [SUMBER_DAYA.RIWAYAT_AKTIVITAS]: {
     [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: null,
-    [PERAN.PENERUS_USAHA]: null,
   },
   // Pendukung (semua peran, hanya melihat).
   [SUMBER_DAYA.NOTIFIKASI]: {
     [PERAN.PEMILIK]: LIHAT,
     [PERAN.KASIR]: LIHAT,
-    [PERAN.PENERUS_USAHA]: LIHAT,
   },
   [SUMBER_DAYA.DAFTAR_BELANJA]: {
     [PERAN.PEMILIK]: LIHAT,
     [PERAN.KASIR]: LIHAT,
-    [PERAN.PENERUS_USAHA]: LIHAT,
   },
 };
 

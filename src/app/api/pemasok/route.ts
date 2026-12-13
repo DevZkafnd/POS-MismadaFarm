@@ -10,7 +10,7 @@ import { skemaPemasokBaru } from "@/lib/validasi/penerimaan";
 /**
  * GET /api/pemasok — daftar pemasok untuk form penerimaan (F06).
  * POST /api/pemasok — tambah pemasok baru. Mengikuti izin PENERIMAAN "ubah"
- * (Kasir & Penerus Usaha), karena menambah pemasok adalah bagian alur penerimaan.
+ * (Kasir & Pemilik), karena menambah pemasok adalah bagian alur penerimaan.
  */
 
 export async function GET() {

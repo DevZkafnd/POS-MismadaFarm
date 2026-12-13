@@ -9,7 +9,7 @@ import { skemaUbahHarga } from "@/lib/validasi/barang";
 /**
  * PATCH /api/barang/:id/harga — ubah harga (F05 / FR-04 / BR-01).
  *
- * Hanya peran penerus usaha (Tabel 4.10). Perubahan harga menambah baris baru
+ * Hanya peran Pemilik. Perubahan harga menambah baris baru
  * pada `riwayat_harga`, tidak menimpa riwayat lama (BR-01), dan dicatat di
  * `log_aktivitas` (F08 / FR-17).
  */

@@ -9,7 +9,7 @@ import { skemaBayarHutang } from "@/lib/validasi/hutang";
 
 /**
  * GET /api/hutang — daftar hutang ke pemasok + total belum lunas (F18 / FR-16).
- * POST /api/hutang — catat pembayaran hutang (pemilik / penerus usaha).
+ * POST /api/hutang — catat pembayaran hutang (Pemilik).
  */
 export async function GET() {
   await connection();

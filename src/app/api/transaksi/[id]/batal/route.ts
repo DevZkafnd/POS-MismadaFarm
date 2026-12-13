@@ -17,7 +17,7 @@ import { polaUuidTransaksi, skemaPembatalan } from "@/lib/validasi/pembatalan";
 /**
  * POST /api/transaksi/:id/batal — batalkan transaksi penjualan (BR-13 / FR-17).
  *
- * Hanya peran Penerus Usaha yang boleh membatalkan, WAJIB memakai alasan, dan
+ * Hanya peran Pemilik yang boleh membatalkan, WAJIB memakai alasan, dan
  * transaksi TIDAK dihapus — hanya berubah status menjadi "dibatalkan".
  *
  * Efek pembatalan dalam SATU transaksi basis data:

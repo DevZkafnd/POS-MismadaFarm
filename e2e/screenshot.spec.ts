@@ -85,11 +85,11 @@ test("pemilik: dasbor & menu lengkap per tahap", async ({ page }, testInfo) => {
   await page.screenshot({ path: berkas(ukuran, "kelola-pengguna"), fullPage: true });
 });
 
-test("penerus: riwayat transaksi & pembatalan", async ({ page }, testInfo) => {
+test("pemilik: riwayat transaksi & pembatalan", async ({ page }, testInfo) => {
   const ukuran: Ukuran = { proyek: testInfo.project.name };
-  await masuk(page, "Penerus");
+  await masuk(page, "Pemilik");
 
-  // Riwayat transaksi (F03 / FR-03, BR-13 / FR-17) — pembatalan khusus Penerus.
+  // Riwayat transaksi (F03 / FR-03, BR-13 / FR-17) — pembatalan khusus Pemilik.
   await page.goto("/transaksi");
   await page.locator("h1").first().waitFor();
   await page.screenshot({ path: berkas(ukuran, "riwayat-transaksi"), fullPage: true });

@@ -84,7 +84,7 @@ describe("tingkat 'ubah' — hanya peran ber-'ubah' yang lolos, selainnya 403", 
   }
 });
 
-describe("contoh kunci peran (Tabel 4.10)", () => {
+describe("contoh kunci peran", () => {
   it("kasir berhenti di 'lihat' saat mencoba ubah harga (403)", async () => {
     vi.mocked(getSesi).mockResolvedValue(sesiUntuk(PERAN.KASIR));
     await expect(requireIzin(SUMBER_DAYA.HARGA_BARANG, "ubah")).rejects.toMatchObject({
@@ -92,19 +92,17 @@ describe("contoh kunci peran (Tabel 4.10)", () => {
     });
   });
 
-  it("pemilik hanya boleh melihat penjualan, bukan mengubah (403)", async () => {
+  it("pemilik boleh menjual & mengubah penjualan", async () => {
     vi.mocked(getSesi).mockResolvedValue(sesiUntuk(PERAN.PEMILIK));
     await expect(requireIzin(SUMBER_DAYA.PENJUALAN, "lihat")).resolves.toBeTruthy();
-    await expect(requireIzin(SUMBER_DAYA.PENJUALAN, "ubah")).rejects.toMatchObject({
-      status: 403,
-    });
+    await expect(requireIzin(SUMBER_DAYA.PENJUALAN, "ubah")).resolves.toBeTruthy();
   });
 
-  it("hanya penerus usaha yang boleh membatalkan transaksi", async () => {
-    vi.mocked(getSesi).mockResolvedValue(sesiUntuk(PERAN.PENERUS_USAHA));
+  it("hanya Pemilik yang boleh membatalkan transaksi", async () => {
+    vi.mocked(getSesi).mockResolvedValue(sesiUntuk(PERAN.PEMILIK));
     await expect(requireIzin(SUMBER_DAYA.PEMBATALAN, "ubah")).resolves.toBeTruthy();
 
-    vi.mocked(getSesi).mockResolvedValue(sesiUntuk(PERAN.PEMILIK));
+    vi.mocked(getSesi).mockResolvedValue(sesiUntuk(PERAN.KASIR));
     await expect(requireIzin(SUMBER_DAYA.PEMBATALAN, "ubah")).rejects.toMatchObject({
       status: 403,
     });
@@ -121,16 +119,6 @@ describe("contoh kunci peran (Tabel 4.10)", () => {
 
     vi.mocked(getSesi).mockResolvedValue(sesiUntuk(PERAN.PEMILIK));
     await expect(requireIzin(SUMBER_DAYA.KELOLA_PENGGUNA, "ubah")).resolves.toBeTruthy();
-  });
-
-  it("penerus usaha tidak boleh mengelola pengguna & riwayat aktivitas", async () => {
-    vi.mocked(getSesi).mockResolvedValue(sesiUntuk(PERAN.PENERUS_USAHA));
-    await expect(requireIzin(SUMBER_DAYA.KELOLA_PENGGUNA, "lihat")).rejects.toMatchObject({
-      status: 403,
-    });
-    await expect(requireIzin(SUMBER_DAYA.RIWAYAT_AKTIVITAS, "lihat")).rejects.toMatchObject({
-      status: 403,
-    });
   });
 
   it("kasir boleh menjual (ubah penjualan)", async () => {

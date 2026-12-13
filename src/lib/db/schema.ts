@@ -401,7 +401,7 @@ export const stokOpname = pgTable("stok_opname", {
   idPetugas: bigint("id_petugas", { mode: "number" })
     .notNull()
     .references(() => pengguna.idPengguna),
-  // Kosong sampai disetujui penerus usaha.
+  // Kosong sampai disetujui (kini oleh Pemilik).
   idPenyetuju: bigint("id_penyetuju", { mode: "number" }).references(() => pengguna.idPengguna),
 });
 

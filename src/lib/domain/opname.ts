@@ -3,7 +3,7 @@
  * basis data.
  *
  * Aturan yang dipenuhi:
- * - BR-08: stok baru berubah SETELAH disetujui penerus usaha; alasan selisih
+ * - BR-08: stok baru berubah SETELAH disetujui (kini oleh Pemilik); alasan selisih
  *   wajib diisi bila ada perbedaan antara stok sistem dan stok fisik.
  */
 

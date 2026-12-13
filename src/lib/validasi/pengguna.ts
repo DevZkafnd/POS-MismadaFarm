@@ -6,11 +6,7 @@ import { PERAN, type NamaPeran } from "@/lib/auth/peran";
  * disimpan sebagai hash (NFR-03) — nilai asli tidak pernah disimpan.
  */
 
-export const PERAN_VALID: [NamaPeran, ...NamaPeran[]] = [
-  PERAN.PEMILIK,
-  PERAN.KASIR,
-  PERAN.PENERUS_USAHA,
-];
+export const PERAN_VALID: [NamaPeran, ...NamaPeran[]] = [PERAN.PEMILIK, PERAN.KASIR];
 
 const pin = z
   .string()

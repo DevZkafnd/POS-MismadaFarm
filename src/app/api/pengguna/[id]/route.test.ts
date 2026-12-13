@@ -58,10 +58,4 @@ describe("PATCH /api/pengguna/:id — hak akses", () => {
     const res = await PATCH(req, ctx);
     expect(res.status).toBe(403);
   });
-
-  it("penerus usaha ditolak 403", async () => {
-    rbac.requireIzin.mockRejectedValue(new GalatHttp(403, "akses_ditolak", "ditolak"));
-    const res = await PATCH(req, ctx);
-    expect(res.status).toBe(403);
-  });
 });

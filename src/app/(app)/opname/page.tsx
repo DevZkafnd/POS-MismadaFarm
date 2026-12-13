@@ -9,7 +9,7 @@ import { type NamaPeran } from "@/lib/auth/peran";
 
 /**
  * Stok opname (F16 / FR-11, BR-08).
- * Stok baru berubah setelah disetujui Penerus Usaha; alasan selisih wajib.
+ * Stok baru berubah setelah disetujui Pemilik; alasan selisih wajib.
  */
 
 type Barang = {
@@ -56,7 +56,7 @@ export default function HalamanOpname() {
         Hitung Stok
       </h1>
       <p className="text-sm text-zinc-500">
-        Hitung stok fisik. Stok baru berubah setelah disetujui Penerus Usaha.
+        Hitung stok fisik. Stok baru berubah setelah disetujui Pemilik.
       </p>
       <FormOpname key={`form-${versi}`} onSukses={() => setVersi((v) => v + 1)} />
       <DaftarOpname key={`daftar-${versi}`} onSukses={() => setVersi((v) => v + 1)} />
@@ -130,7 +130,7 @@ function FormOpname({ onSukses }: { onSukses: () => void }) {
         return;
       }
       setItems([]);
-      setPesan("Opname tersimpan. Menunggu persetujuan Penerus Usaha.");
+      setPesan("Opname tersimpan. Menunggu persetujuan Pemilik.");
       onSukses();
     } catch {
       setGalat("Tidak bisa menghubungi server.");
@@ -381,7 +381,7 @@ function DaftarOpname({ onSukses }: { onSukses: () => void }) {
               {o.status === "menunggu" && (
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs text-zinc-500">
-                    {bisaSetujui ? "Perlu persetujuan Anda." : "Menunggu Penerus Usaha."}
+                    {bisaSetujui ? "Perlu persetujuan Anda." : "Menunggu Pemilik."}
                   </span>
                   {bisaSetujui && (
                     <button

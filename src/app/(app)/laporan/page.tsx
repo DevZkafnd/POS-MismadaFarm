@@ -11,7 +11,7 @@ import {
 
 /**
  * Laporan laba-rugi (F12 / FR-14, BR-10) + ekspor (F13 / FR-15).
- * Hanya pemilik / penerus usaha — kasir tidak melihat laba-rugi (Tabel 4.10).
+ * Hanya Pemilik — kasir tidak melihat laba-rugi (Tabel 4.10).
  * Ekspor PDF / Excel / CSV memakai Web Share API bila tersedia; jika tidak,
  * berkas diunduh.
  */
@@ -81,7 +81,7 @@ export default function HalamanLaporan() {
       .then(async (res) => {
         if (batal) return;
         if (res.status === 403) {
-          setGalat("Hanya pemilik / penerus usaha yang bisa melihat laporan.");
+          setGalat("Hanya Pemilik yang bisa melihat laporan.");
           return;
         }
         if (!res.ok) {

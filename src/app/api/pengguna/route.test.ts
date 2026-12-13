@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * Gerbang hak akses endpoint kelola pengguna (UC17). Hanya Pemilik (Tabel 4.10):
  * - daftar akun  → requireIzin(KELOLA_PENGGUNA, "lihat"),
  * - tambah akun  → requireIzin(KELOLA_PENGGUNA, "ubah").
- * Kasir & Penerus Usaha ditolak 403.
+ * Kasir ditolak 403.
  */
 
 const rbac = vi.hoisted(() => ({ requireIzin: vi.fn() }));
@@ -63,12 +63,6 @@ describe("GET /api/pengguna — hak akses", () => {
     const res = await GET();
     expect(res.status).toBe(403);
   });
-
-  it("penerus usaha ditolak 403", async () => {
-    rbac.requireIzin.mockRejectedValue(new GalatHttp(403, "akses_ditolak", "ditolak"));
-    const res = await GET();
-    expect(res.status).toBe(403);
-  });
 });
 
 describe("POST /api/pengguna — hak akses", () => {
@@ -84,12 +78,6 @@ describe("POST /api/pengguna — hak akses", () => {
   });
 
   it("kasir ditolak 403", async () => {
-    rbac.requireIzin.mockRejectedValue(new GalatHttp(403, "akses_ditolak", "ditolak"));
-    const res = await POST(reqBaru);
-    expect(res.status).toBe(403);
-  });
-
-  it("penerus usaha ditolak 403", async () => {
     rbac.requireIzin.mockRejectedValue(new GalatHttp(403, "akses_ditolak", "ditolak"));
     const res = await POST(reqBaru);
     expect(res.status).toBe(403);

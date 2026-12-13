@@ -9,7 +9,7 @@ import { catatAktivitas } from "@/lib/log";
 /**
  * POST /api/opname/:id/setujui — setujui opname (F16 / FR-11, BR-08).
  *
- * Hanya peran Penerus Usaha yang boleh menyetujui. Saat disetujui, selisih
+ * Hanya peran Pemilik yang boleh menyetujui. Saat disetujui, selisih
  * diterapkan ke stok nyata:
  * - selisih positif → tambah batch penyesuaian;
  * - selisih negatif → kurangi batch FEFO sebanyak kekurangan.

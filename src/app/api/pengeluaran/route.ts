@@ -9,7 +9,7 @@ import { skemaPengeluaran } from "@/lib/validasi/kas";
 
 /**
  * GET /api/pengeluaran — daftar pengeluaran terbaru (F14 / FR-12).
- * POST /api/pengeluaran — catat pengeluaran per lini (pemilik / penerus usaha).
+ * POST /api/pengeluaran — catat pengeluaran per lini (Pemilik & Kasir).
  *
  * Pengeluaran yang tidak bisa dipisah dicatat di lini "Umum" dan hanya tampil
  * di laporan konsolidasi (BR-10).
