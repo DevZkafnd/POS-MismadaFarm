@@ -12,8 +12,13 @@
  * - null    = tidak boleh membuka sama sekali.
  *
  * Catatan: peran "penerus_usaha" DIHAPUS; seluruh haknya dialihkan ke Pemilik
- * (permintaan pemilik toko — cukup dua peran: Pemilik & Kasir). Karena itu
- * Pemilik kini berwenang penuh (ubah) atas hampir seluruh sumber daya.
+ * (permintaan pemilik toko — cukup dua peran: Pemilik & Kasir).
+ *
+ * Pembagian tugas agar Kasir jelas berbeda dari Pemilik:
+ * - Kasir  = petugas jual: jual, kasbon, retur pelanggan, cek stok, rekap kas.
+ * - Pemilik = pengelola & pengawas: pengadaan/penerimaan, harga & master barang,
+ *   hitung stok, laporan, kelola pengguna; untuk penjualan hanya MELIHAT
+ *   (Pemilik tidak menjual).
  */
 import { PERAN, type NamaPeran } from "./peran";
 
@@ -64,9 +69,9 @@ export const PETA_IZIN: Record<SumberDaya, Record<NamaPeran, TingkatAkses | null
     [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: UBAH,
   },
-  // Penjualan: Pemilik & Kasir penuh.
+  // Penjualan: HANYA Kasir yang menjual. Pemilik hanya melihat (pengawasan).
   [SUMBER_DAYA.PENJUALAN]: {
-    [PERAN.PEMILIK]: UBAH,
+    [PERAN.PEMILIK]: LIHAT,
     [PERAN.KASIR]: UBAH,
   },
   [SUMBER_DAYA.RETUR_PELANGGAN]: {
@@ -82,14 +87,14 @@ export const PETA_IZIN: Record<SumberDaya, Record<NamaPeran, TingkatAkses | null
     [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: UBAH,
   },
-  // Penerimaan barang: Pemilik & Kasir penuh.
+  // Penerimaan barang (pengadaan): tugas Pemilik. Kasir tidak berhak.
   [SUMBER_DAYA.PENERIMAAN]: {
     [PERAN.PEMILIK]: UBAH,
-    [PERAN.KASIR]: UBAH,
+    [PERAN.KASIR]: null,
   },
   [SUMBER_DAYA.TITIP_JUAL]: {
     [PERAN.PEMILIK]: UBAH,
-    [PERAN.KASIR]: UBAH,
+    [PERAN.KASIR]: null,
   },
   // Cek stok & barang: semua peran penuh.
   [SUMBER_DAYA.CEK_STOK]: {
@@ -119,10 +124,10 @@ export const PETA_IZIN: Record<SumberDaya, Record<NamaPeran, TingkatAkses | null
     [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: null,
   },
-  // Pengeluaran & rekap harian: Pemilik & Kasir penuh.
+  // Pengeluaran: tugas Pemilik. Rekap harian (tutup toko): Pemilik & Kasir.
   [SUMBER_DAYA.PENGELUARAN]: {
     [PERAN.PEMILIK]: UBAH,
-    [PERAN.KASIR]: UBAH,
+    [PERAN.KASIR]: null,
   },
   [SUMBER_DAYA.REKAP_HARIAN]: {
     [PERAN.PEMILIK]: UBAH,
@@ -152,14 +157,15 @@ export const PETA_IZIN: Record<SumberDaya, Record<NamaPeran, TingkatAkses | null
     [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: null,
   },
-  // Pendukung (semua peran, hanya melihat).
+  // Notifikasi: semua peran, hanya melihat.
   [SUMBER_DAYA.NOTIFIKASI]: {
     [PERAN.PEMILIK]: LIHAT,
     [PERAN.KASIR]: LIHAT,
   },
+  // Daftar belanja (pengadaan): tugas Pemilik. Kasir tidak berhak.
   [SUMBER_DAYA.DAFTAR_BELANJA]: {
-    [PERAN.PEMILIK]: LIHAT,
-    [PERAN.KASIR]: LIHAT,
+    [PERAN.PEMILIK]: UBAH,
+    [PERAN.KASIR]: null,
   },
 };
 

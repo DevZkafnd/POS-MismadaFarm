@@ -120,7 +120,7 @@ export default function HalamanJual() {
           Jual Barang
         </h1>
         <p className="text-sm text-zinc-500">
-          Anda hanya berhak melihat transaksi. Buka menu Riwayat Transaksi.
+          Penjualan dilakukan oleh Kasir. Pemilik dapat memantau lewat menu Riwayat Transaksi.
         </p>
       </div>
     );

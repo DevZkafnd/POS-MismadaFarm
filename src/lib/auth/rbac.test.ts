@@ -92,10 +92,12 @@ describe("contoh kunci peran", () => {
     });
   });
 
-  it("pemilik boleh menjual & mengubah penjualan", async () => {
+  it("pemilik hanya boleh MELIHAT penjualan (tidak menjual)", async () => {
     vi.mocked(getSesi).mockResolvedValue(sesiUntuk(PERAN.PEMILIK));
     await expect(requireIzin(SUMBER_DAYA.PENJUALAN, "lihat")).resolves.toBeTruthy();
-    await expect(requireIzin(SUMBER_DAYA.PENJUALAN, "ubah")).resolves.toBeTruthy();
+    await expect(requireIzin(SUMBER_DAYA.PENJUALAN, "ubah")).rejects.toMatchObject({
+      status: 403,
+    });
   });
 
   it("hanya Pemilik yang boleh membatalkan transaksi", async () => {

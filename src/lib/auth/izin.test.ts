@@ -18,12 +18,14 @@ const HARAPAN: Record<
   Record<NamaPeran, string | null>
 > = {
   [SUMBER_DAYA.DASBOR]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: V },
-  [SUMBER_DAYA.PENJUALAN]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: V },
+  // Penjualan: hanya Kasir yang menjual; Pemilik hanya melihat.
+  [SUMBER_DAYA.PENJUALAN]: { [PERAN.PEMILIK]: L, [PERAN.KASIR]: V },
   [SUMBER_DAYA.RETUR_PELANGGAN]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: V },
   [SUMBER_DAYA.RETUR_PEMASOK]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
   [SUMBER_DAYA.KASBON]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: V },
-  [SUMBER_DAYA.PENERIMAAN]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: V },
-  [SUMBER_DAYA.TITIP_JUAL]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: V },
+  // Pengadaan (penerimaan/titip/belanja) & pengeluaran: hanya Pemilik.
+  [SUMBER_DAYA.PENERIMAAN]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
+  [SUMBER_DAYA.TITIP_JUAL]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
   [SUMBER_DAYA.CEK_STOK]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: V },
   // Master barang & harga: hanya Pemilik.
   [SUMBER_DAYA.MASTER_BARANG]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
@@ -31,7 +33,7 @@ const HARAPAN: Record<
   [SUMBER_DAYA.OPNAME]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
   [SUMBER_DAYA.OPNAME_SETUJUI]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
   [SUMBER_DAYA.HUTANG_PEMASOK]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
-  [SUMBER_DAYA.PENGELUARAN]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: V },
+  [SUMBER_DAYA.PENGELUARAN]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
   [SUMBER_DAYA.REKAP_HARIAN]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: V },
   [SUMBER_DAYA.PEMBATALAN]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
   [SUMBER_DAYA.LAPORAN]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
@@ -39,7 +41,7 @@ const HARAPAN: Record<
   [SUMBER_DAYA.KELOLA_PENGGUNA]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
   [SUMBER_DAYA.RIWAYAT_AKTIVITAS]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
   [SUMBER_DAYA.NOTIFIKASI]: { [PERAN.PEMILIK]: L, [PERAN.KASIR]: L },
-  [SUMBER_DAYA.DAFTAR_BELANJA]: { [PERAN.PEMILIK]: L, [PERAN.KASIR]: L },
+  [SUMBER_DAYA.DAFTAR_BELANJA]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
 };
 
 describe("PETA IZIN (dua peran: Pemilik & Kasir)", () => {
@@ -63,10 +65,26 @@ describe("turunan peta izin", () => {
 
   it("bolehUbah hanya benar untuk 'ubah'", () => {
     expect(bolehUbah(PERAN.KASIR, SUMBER_DAYA.PENJUALAN)).toBe(true);
-    expect(bolehUbah(PERAN.PEMILIK, SUMBER_DAYA.PENJUALAN)).toBe(true);
+    expect(bolehUbah(PERAN.PEMILIK, SUMBER_DAYA.PENJUALAN)).toBe(false); // Pemilik tidak menjual
     expect(bolehUbah(PERAN.PEMILIK, SUMBER_DAYA.PEMBATALAN)).toBe(true);
     expect(bolehUbah(PERAN.KASIR, SUMBER_DAYA.PEMBATALAN)).toBe(false);
     expect(bolehUbah(PERAN.KASIR, SUMBER_DAYA.LAPORAN)).toBe(false); // null
+  });
+
+  it("Pemilik tidak menjual: hanya melihat penjualan, Kasir yang ber-'ubah'", () => {
+    expect(peranYangBoleh(SUMBER_DAYA.PENJUALAN, AKSES.UBAH)).toEqual([PERAN.KASIR]);
+  });
+
+  it("pengadaan (penerimaan, titip jual, belanja) & pengeluaran hanya untuk Pemilik", () => {
+    expect(peranYangBoleh(SUMBER_DAYA.PENERIMAAN, AKSES.UBAH)).toEqual([PERAN.PEMILIK]);
+    expect(peranYangBoleh(SUMBER_DAYA.TITIP_JUAL, AKSES.UBAH)).toEqual([PERAN.PEMILIK]);
+    expect(peranYangBoleh(SUMBER_DAYA.DAFTAR_BELANJA, AKSES.UBAH)).toEqual([PERAN.PEMILIK]);
+    expect(peranYangBoleh(SUMBER_DAYA.PENGELUARAN, AKSES.UBAH)).toEqual([PERAN.PEMILIK]);
+
+    expect(bolehLihat(PERAN.KASIR, SUMBER_DAYA.PENERIMAAN)).toBe(false);
+    expect(bolehLihat(PERAN.KASIR, SUMBER_DAYA.TITIP_JUAL)).toBe(false);
+    expect(bolehLihat(PERAN.KASIR, SUMBER_DAYA.DAFTAR_BELANJA)).toBe(false);
+    expect(bolehLihat(PERAN.KASIR, SUMBER_DAYA.PENGELUARAN)).toBe(false);
   });
 
   it("pembatalan hanya untuk Pemilik", () => {
