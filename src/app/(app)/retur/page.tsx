@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Ikon from "@/components/Ikon";
+import { izinkan, usePenggunaAktif } from "@/lib/auth/klien";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
 import { JENIS_RETUR, LABEL_JENIS_RETUR, nilaiRetur, type JenisRetur } from "@/lib/domain/retur";
 
 /**
@@ -68,6 +70,9 @@ function FormRetur({ onSukses }: { onSukses: () => void }) {
   const [galat, setGalat] = useState<string | null>(null);
   const [pesan, setPesan] = useState<string | null>(null);
   const [memuat, setMemuat] = useState(false);
+  const { pengguna } = usePenggunaAktif();
+  const bolehBuat = izinkan(pengguna?.peran, SUMBER_DAYA.RETUR_PELANGGAN, "ubah");
+  const bolehReturPemasok = izinkan(pengguna?.peran, SUMBER_DAYA.RETUR_PEMASOK, "ubah");
 
   const muatSumber = useCallback(
     async (b: Barang, j: JenisRetur) => {
@@ -155,10 +160,12 @@ function FormRetur({ onSukses }: { onSukses: () => void }) {
     }
   }
 
+  if (!bolehBuat) return null;
+
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
-        {JENIS_RETUR.map((j) => (
+        {JENIS_RETUR.filter((j) => j !== "pemasok" || bolehReturPemasok).map((j) => (
           <button
             key={j}
             type="button"

@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
-import { PERAN } from "@/lib/auth/peran";
-import { requireRole } from "@/lib/auth/rbac";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
+import { requireIzin } from "@/lib/auth/rbac";
 import { detailOpname, stokBatch, stokOpname } from "@/lib/db/schema";
 import { alokasiFefo } from "@/lib/domain/stok";
 import { butuhDb, GalatHttp, responsGalat } from "@/lib/http";
@@ -17,7 +17,7 @@ import { catatAktivitas } from "@/lib/log";
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   void req;
   try {
-    const sesi = await requireRole([PERAN.PENERUS_USAHA]);
+    const sesi = await requireIzin(SUMBER_DAYA.OPNAME_SETUJUI, "ubah");
     const db = butuhDb();
 
     const { id } = await ctx.params;

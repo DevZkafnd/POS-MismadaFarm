@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import Ikon from "@/components/Ikon";
 import PemindaiBarcode from "@/components/PemindaiBarcode";
-import { PERAN, type NamaPeran } from "@/lib/auth/peran";
+import { izinkan } from "@/lib/auth/klien";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
+import { type NamaPeran } from "@/lib/auth/peran";
 
 type Barang = {
   idBarang: number;
@@ -72,8 +74,8 @@ export default function HalamanBarang() {
     return () => clearTimeout(timer);
   }, [q, cari]);
 
-  const bolehUbahHarga = peran === PERAN.PENERUS_USAHA;
-  const bolehTambah = peran === PERAN.PEMILIK || peran === PERAN.PENERUS_USAHA;
+  const bolehUbahHarga = izinkan(peran, SUMBER_DAYA.HARGA_BARANG, "ubah");
+  const bolehTambah = izinkan(peran, SUMBER_DAYA.MASTER_BARANG, "ubah");
 
   return (
     <div className="flex flex-col gap-4">

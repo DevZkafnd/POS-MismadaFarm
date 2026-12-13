@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
-import { PERAN } from "@/lib/auth/peran";
-import { requireRole } from "@/lib/auth/rbac";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
+import { requireIzin } from "@/lib/auth/rbac";
 import {
   barang,
   detailPenerimaan,
@@ -27,7 +27,7 @@ import { skemaPenerimaan } from "@/lib/validasi/penerimaan";
  */
 export async function POST(req: Request) {
   try {
-    const sesi = await requireRole([PERAN.PEMILIK, PERAN.PENERUS_USAHA]);
+    const sesi = await requireIzin(SUMBER_DAYA.PENERIMAAN, "ubah");
     const db = butuhDb();
     const isi = skemaPenerimaan.parse(await bacaJson(req));
 

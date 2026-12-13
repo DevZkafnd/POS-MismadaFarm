@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
-import { PERAN } from "@/lib/auth/peran";
-import { requireRole } from "@/lib/auth/rbac";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
+import { requireIzin } from "@/lib/auth/rbac";
 import { barang, riwayatHarga } from "@/lib/db/schema";
 import { bacaJson, butuhDb, GalatHttp, responsGalat } from "@/lib/http";
 import { catatAktivitas } from "@/lib/log";
@@ -15,7 +15,7 @@ import { skemaUbahHarga } from "@/lib/validasi/barang";
  */
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
-    const sesi = await requireRole([PERAN.PENERUS_USAHA]);
+    const sesi = await requireIzin(SUMBER_DAYA.HARGA_BARANG, "ubah");
     const db = butuhDb();
 
     const { id } = await ctx.params;

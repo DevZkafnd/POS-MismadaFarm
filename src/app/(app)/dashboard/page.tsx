@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Ikon, { type NamaIkon } from "@/components/Ikon";
+import { izinkan } from "@/lib/auth/klien";
+import { SUMBER_DAYA, type TingkatAkses } from "@/lib/auth/izin";
 import { LABEL_PERAN, type NamaPeran } from "@/lib/auth/peran";
 import { menuPerTahap } from "@/lib/navigasi";
 
@@ -16,11 +18,17 @@ type Pengguna = { nama: string; username: string; peran: NamaPeran };
  *    dengan sidebar sehingga tidak ada layar yang "hilang" (temuan Y3).
  */
 
-const AKSI_CEPAT: { href: string; judul: string; ikon: NamaIkon }[] = [
-  { href: "/jual", judul: "Jual Barang", ikon: "jual" },
-  { href: "/barang", judul: "Cek Stok", ikon: "barang" },
-  { href: "/kasbon", judul: "Kasbon", ikon: "kasbon" },
-  { href: "/rekap", judul: "Tutup Toko", ikon: "rekap" },
+const AKSI_CEPAT: {
+  href: string;
+  judul: string;
+  ikon: NamaIkon;
+  sumber: (typeof SUMBER_DAYA)[keyof typeof SUMBER_DAYA];
+  butuh?: TingkatAkses;
+}[] = [
+  { href: "/jual", judul: "Jual Barang", ikon: "jual", sumber: SUMBER_DAYA.PENJUALAN, butuh: "ubah" },
+  { href: "/barang", judul: "Cek Stok", ikon: "barang", sumber: SUMBER_DAYA.CEK_STOK },
+  { href: "/kasbon", judul: "Kasbon", ikon: "kasbon", sumber: SUMBER_DAYA.KASBON },
+  { href: "/rekap", judul: "Tutup Toko", ikon: "rekap", sumber: SUMBER_DAYA.REKAP_HARIAN, butuh: "ubah" },
 ];
 
 export default function HalamanDasbor() {
@@ -41,6 +49,8 @@ export default function HalamanDasbor() {
   }
 
   const grupMenu = menuPerTahap(pengguna.peran);
+  // Tombol aksi cepat disembunyikan bila peran hanya berhak "lihat" (Tabel 4.10).
+  const aksiCepat = AKSI_CEPAT.filter((a) => izinkan(pengguna.peran, a.sumber, a.butuh ?? "lihat"));
 
   return (
     <div className="flex flex-col gap-6">
@@ -56,7 +66,7 @@ export default function HalamanDasbor() {
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-bold">Aksi cepat</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {AKSI_CEPAT.map((a) => (
+          {aksiCepat.map((a) => (
             <Link
               key={a.href}
               href={a.href}

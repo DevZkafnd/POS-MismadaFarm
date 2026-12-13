@@ -1,7 +1,6 @@
 import { type NextRequest, connection } from "next/server";
 import { and, desc, eq } from "drizzle-orm";
-import { SEMUA_PERAN } from "@/lib/auth/peran";
-import { requireRole } from "@/lib/auth/rbac";
+import { butuhSesi } from "@/lib/auth/rbac";
 import { detailPenerimaan, detailPenjualan, penerimaanBarang, transaksiPenjualan } from "@/lib/db/schema";
 import { JENIS_RETUR, type JenisRetur } from "@/lib/domain/retur";
 import { butuhDb, GalatHttp, responsGalat } from "@/lib/http";
@@ -16,7 +15,7 @@ import { butuhDb, GalatHttp, responsGalat } from "@/lib/http";
 export async function GET(req: NextRequest) {
   await connection();
   try {
-    await requireRole(SEMUA_PERAN);
+    await butuhSesi();
     const db = butuhDb();
 
     const jenis = req.nextUrl.searchParams.get("jenis") as JenisRetur | null;

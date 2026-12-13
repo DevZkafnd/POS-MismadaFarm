@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { and, asc, eq, isNotNull, lte, sql } from "drizzle-orm";
-import { SEMUA_PERAN } from "@/lib/auth/peran";
-import { requireRole } from "@/lib/auth/rbac";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
+import { requireIzin } from "@/lib/auth/rbac";
 import { barang, pelanggan, piutang, stokBatch } from "@/lib/db/schema";
 import { butuhDb, responsGalat } from "@/lib/http";
 
@@ -26,7 +26,7 @@ function tambahHari(tanggal: string, hari: number): string {
 export async function GET() {
   await connection();
   try {
-    await requireRole(SEMUA_PERAN);
+    await requireIzin(SUMBER_DAYA.NOTIFIKASI, "lihat");
     const db = butuhDb();
 
     const hariIni = tanggalJakarta();

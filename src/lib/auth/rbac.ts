@@ -1,11 +1,11 @@
 import { GalatHttp } from "@/lib/http";
-import type { NamaPeran } from "./peran";
+import { akses, type SumberDaya, type TingkatAkses } from "./izin";
 import { getSesi, type Sesi } from "./session";
 
 /**
  * Penegakan hak akses di sisi server (lapisan kedua setelah UI menyembunyikan
- * menu). Setiap Route Handler yang sensitif wajib memanggil salah satu dari
- * fungsi ini agar permintaan di luar hak akses ditolak dengan HTTP 401/403.
+ * menu/tombol). Setiap Route Handler wajib memanggil `requireIzin` dengan
+ * sumber daya + tingkat yang dibutuhkan. Peta izin terpusat ada di `izin.ts`.
  */
 
 export async function butuhSesi(): Promise<Sesi> {
@@ -16,10 +16,19 @@ export async function butuhSesi(): Promise<Sesi> {
   return sesi;
 }
 
-/** Izinkan hanya bila peran sesi termasuk daftar yang diizinkan. */
-export async function requireRole(diizinkan: NamaPeran[]): Promise<Sesi> {
+/**
+ * Wajib punya tingkat akses tertentu atas sumber daya.
+ * - tingkat "lihat": izinkan bila peran berhak "lihat" ATAU "ubah".
+ * - tingkat "ubah": izinkan hanya bila peran berhak "ubah".
+ */
+export async function requireIzin(
+  sumber: SumberDaya,
+  tingkat: TingkatAkses = "lihat",
+): Promise<Sesi> {
   const sesi = await butuhSesi();
-  if (!diizinkan.includes(sesi.peran)) {
+  const dimiliki = akses(sesi.peran, sumber);
+  const boleh = tingkat === "lihat" ? dimiliki !== null : dimiliki === "ubah";
+  if (!boleh) {
     throw new GalatHttp(403, "akses_ditolak", "Anda tidak punya hak akses untuk tindakan ini.");
   }
   return sesi;

@@ -6,6 +6,8 @@ import PemindaiBarcode from "@/components/PemindaiBarcode";
 import { cocokkanBarcode, pesanHasilBarcode, type BarangRingkas } from "@/lib/domain/barcode";
 import { hitungKembalian, hitungTotal } from "@/lib/domain/stok";
 import { simpanKeAntrean } from "@/lib/offline/sinkron";
+import { izinkan, usePenggunaAktif } from "@/lib/auth/klien";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
 import { JALUR_INPUT, type JalurInput } from "@/lib/validasi/penjualan";
 
 type Barang = BarangRingkas & {
@@ -58,6 +60,7 @@ export default function HalamanJual() {
   const [keranjang, setKeranjang] = useState<ItemKeranjang[]>([]);
   const [galat, setGalat] = useState<string | null>(null);
   const [pesan, setPesan] = useState<string | null>(null);
+  const { pengguna, memuat: memuatPengguna } = usePenggunaAktif();
 
   const total = useMemo(() => hitungTotal(keranjang), [keranjang]);
 
@@ -109,6 +112,20 @@ export default function HalamanJual() {
   const hapusItem = (kunci: string) => {
     setKeranjang((lama) => lama.filter((i) => i.kunci !== kunci));
   };
+
+  if (!memuatPengguna && pengguna && !izinkan(pengguna.peran, SUMBER_DAYA.PENJUALAN, "ubah")) {
+    return (
+      <div className="flex flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+        <h1 className="flex items-center gap-2 text-xl font-bold">
+          <Ikon nama="jual" className="h-6 w-6" />
+          Jual Barang
+        </h1>
+        <p className="text-sm text-zinc-500">
+          Anda hanya berhak melihat transaksi. Buka menu Riwayat Transaksi.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4 pb-40">

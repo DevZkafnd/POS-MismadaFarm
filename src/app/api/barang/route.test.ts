@@ -4,17 +4,18 @@ import type { NextRequest } from "next/server";
 /**
  * Regresi Y1 (Fase 2): `POST /api/barang` pernah hanya memakai `butuhSesi()`
  * sehingga kasir bisa menambah barang lewat API. Uji ini memastikan endpoint
- * menegakkan hak akses lewat `requireRole([pemilik, penerus_usaha])`.
+ * menegakkan hak akses lewat peta izin terpusat: `requireIzin(MASTER_BARANG, "ubah")`
+ * — hanya Penerus Usaha yang berhak (Tabel 4.10).
  *
  * Lapisan bawah (rbac, http, next/server) dipalsukan agar uji fokus pada hak akses.
  */
 
-const rbac = vi.hoisted(() => ({ requireRole: vi.fn(), butuhSesi: vi.fn() }));
+const rbac = vi.hoisted(() => ({ requireIzin: vi.fn(), butuhSesi: vi.fn() }));
 
 vi.mock("next/server", () => ({ connection: vi.fn(async () => {}) }));
 
 vi.mock("@/lib/auth/rbac", () => ({
-  requireRole: rbac.requireRole,
+  requireIzin: rbac.requireIzin,
   butuhSesi: rbac.butuhSesi,
 }));
 
@@ -41,26 +42,28 @@ vi.mock("@/lib/http", () => {
 });
 
 import { GalatHttp } from "@/lib/http";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
 import { POST } from "./route";
 
 const reqKosong = { json: async () => ({}) } as unknown as NextRequest;
 
 describe("POST /api/barang — hak akses (regresi Y1)", () => {
   beforeEach(() => {
-    rbac.requireRole.mockReset();
+    rbac.requireIzin.mockReset();
     rbac.butuhSesi.mockReset();
   });
 
-  it("menegakkan peran lewat requireRole(pemilik, penerus_usaha)", async () => {
-    rbac.requireRole.mockResolvedValue({ peran: "pemilik" });
+  it("menegakkan peran lewat requireIzin(MASTER_BARANG, 'ubah')", async () => {
+    rbac.requireIzin.mockResolvedValue({ peran: "penerus_usaha" });
     await POST(reqKosong);
-    expect(rbac.requireRole).toHaveBeenCalledTimes(1);
-    expect(rbac.requireRole).toHaveBeenCalledWith(["pemilik", "penerus_usaha"]);
+    expect(rbac.requireIzin).toHaveBeenCalledTimes(1);
+    expect(rbac.requireIzin).toHaveBeenCalledWith(SUMBER_DAYA.MASTER_BARANG, "ubah");
+    // Penjagaan sesi lama tidak lagi dipakai di jalur ini.
     expect(rbac.butuhSesi).not.toHaveBeenCalled();
   });
 
-  it("menolak kasir dengan HTTP 403", async () => {
-    rbac.requireRole.mockRejectedValue(new GalatHttp(403, "akses_ditolak", "ditolak"));
+  it("menolak kasir/pemilik dengan HTTP 403", async () => {
+    rbac.requireIzin.mockRejectedValue(new GalatHttp(403, "akses_ditolak", "ditolak"));
     const res = await POST(reqKosong);
     expect(res.status).toBe(403);
   });

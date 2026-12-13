@@ -78,4 +78,19 @@ test("pemilik: dasbor & menu lengkap per tahap", async ({ page }, testInfo) => {
   await page.goto("/opname");
   await page.locator("h1").first().waitFor();
   await page.screenshot({ path: berkas(ukuran, "hitung-stok"), fullPage: true });
+
+  // Kelola Pengguna (UC17) — layar khusus Pemilik.
+  await page.goto("/pengguna");
+  await page.locator("h1").first().waitFor();
+  await page.screenshot({ path: berkas(ukuran, "kelola-pengguna"), fullPage: true });
+});
+
+test("penerus: riwayat transaksi & pembatalan", async ({ page }, testInfo) => {
+  const ukuran: Ukuran = { proyek: testInfo.project.name };
+  await masuk(page, "Penerus");
+
+  // Riwayat transaksi (F03 / FR-03, BR-13 / FR-17) — pembatalan khusus Penerus.
+  await page.goto("/transaksi");
+  await page.locator("h1").first().waitFor();
+  await page.screenshot({ path: berkas(ukuran, "riwayat-transaksi"), fullPage: true });
 });

@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Ikon from "@/components/Ikon";
+import { izinkan, usePenggunaAktif } from "@/lib/auth/klien";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
 import { JENIS_PENERIMAAN, type JenisPenerimaan } from "@/lib/validasi/penerimaan";
 
 type Pemasok = { idPemasok: number; nama: string; noHp: string | null };
@@ -48,6 +50,8 @@ export default function HalamanPenerimaan() {
   const [sukses, setSukses] = useState<string | null>(null);
   const [memuat, setMemuat] = useState(false);
   const [versiPemasok, setVersiPemasok] = useState(0);
+  const { pengguna } = usePenggunaAktif();
+  const bolehUbah = izinkan(pengguna?.peran, SUMBER_DAYA.PENERIMAAN, "ubah");
 
   const total = useMemo(
     () => items.reduce((t, i) => t + Math.round(i.hargaBeli * i.jumlah), 0),
@@ -144,144 +148,148 @@ export default function HalamanPenerimaan() {
         <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{sukses}</p>
       )}
 
-      <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
-        <label className="text-sm font-medium text-zinc-700">Pemasok</label>
-        <select
-          value={idPemasok}
-          onChange={(e) => setIdPemasok(Number(e.target.value))}
-          className="min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-zinc-900"
-        >
-          {pemasok.length === 0 && <option value="">Belum ada pemasok</option>}
-          {pemasok.map((p) => (
-            <option key={p.idPemasok} value={p.idPemasok}>
-              {p.nama}
-            </option>
-          ))}
-        </select>
-
-        <FormPemasokBaru onSelesai={() => setVersiPemasok((v) => v + 1)} />
-
-        <label className="mt-2 text-sm font-medium text-zinc-700">Jenis penerimaan</label>
-        <div className="grid grid-cols-3 gap-2">
-          {JENIS_PENERIMAAN.map((j) => (
-            <button
-              key={j}
-              type="button"
-              onClick={() => setJenis(j)}
-              className={`min-h-11 rounded-lg border text-sm font-medium transition-colors ${
-                jenis === j
-                  ? "border-emerald-600 bg-emerald-600 text-white"
-                  : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100"
-              }`}
-            >
-              {LABEL_JENIS[j]}
-            </button>
-          ))}
-        </div>
-        <p className="text-xs text-zinc-500">
-          Tunai = dibayar sekarang. Kredit = dibayar nanti (menjadi hutang ke pemasok). Titipan =
-          barang titip dari pemasok, dibayar setelah laku.
-        </p>
-
-        {jenis === "kredit" && (
-          <>
-            <label className="text-sm font-medium text-zinc-700">Jatuh tempo (opsional)</label>
-            <input
-              type="date"
-              value={jatuhTempo}
-              onChange={(e) => setJatuhTempo(e.target.value)}
+      {bolehUbah && (
+        <>
+          <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <label className="text-sm font-medium text-zinc-700">Pemasok</label>
+            <select
+              value={idPemasok}
+              onChange={(e) => setIdPemasok(Number(e.target.value))}
               className="min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-zinc-900"
-            />
-          </>
-        )}
-      </section>
+            >
+              {pemasok.length === 0 && <option value="">Belum ada pemasok</option>}
+              {pemasok.map((p) => (
+                <option key={p.idPemasok} value={p.idPemasok}>
+                  {p.nama}
+                </option>
+              ))}
+            </select>
 
-      <CariBarang onPilih={tambahBarang} />
+            <FormPemasokBaru onSelesai={() => setVersiPemasok((v) => v + 1)} />
 
-      <section className="flex flex-col gap-2">
-        <h2 className="flex items-center gap-2 text-lg font-bold">
-          <Ikon nama="barang" className="h-5 w-5" />
-          Daftar barang diterima
-        </h2>
-        {items.length === 0 ? (
-          <p className="rounded-xl border border-zinc-200 bg-white p-5 text-sm text-zinc-500">
-            Belum ada barang.
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {items.map((i) => (
-              <li key={i.kunci} className="flex flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="font-medium">
-                    {i.namaItem}{" "}
-                    <span className="text-xs text-zinc-500">({i.satuan})</span>
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setItems((lama) => lama.filter((x) => x.kunci !== i.kunci))}
-                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
-                  >
-                    <Ikon nama="hapus" className="h-4 w-4" />
-                    Hapus
-                  </button>
-                </div>
+            <label className="mt-2 text-sm font-medium text-zinc-700">Jenis penerimaan</label>
+            <div className="grid grid-cols-3 gap-2">
+              {JENIS_PENERIMAAN.map((j) => (
+                <button
+                  key={j}
+                  type="button"
+                  onClick={() => setJenis(j)}
+                  className={`min-h-11 rounded-lg border text-sm font-medium transition-colors ${
+                    jenis === j
+                      ? "border-emerald-600 bg-emerald-600 text-white"
+                      : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100"
+                  }`}
+                >
+                  {LABEL_JENIS[j]}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-zinc-500">
+              Tunai = dibayar sekarang. Kredit = dibayar nanti (menjadi hutang ke pemasok). Titipan =
+              barang titip dari pemasok, dibayar setelah laku.
+            </p>
 
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <div className="flex flex-col">
-                    <label className="text-xs font-medium text-zinc-500">Jumlah</label>
-                    <input
-                      type="number"
-                      min={0}
-                      step="0.001"
-                      value={i.jumlah}
-                      onChange={(e) => ubahItem(i.kunci, { jumlah: Number(e.target.value) })}
-                      className="min-h-11 rounded-lg border border-zinc-300 bg-white px-2 text-zinc-900"
-                    />
-                  </div>
-                  <div className="flex flex-col">
-                    <label className="text-xs font-medium text-zinc-500">Harga beli</label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={i.hargaBeli}
-                      onChange={(e) => ubahItem(i.kunci, { hargaBeli: Number(e.target.value) })}
-                      className="min-h-11 rounded-lg border border-zinc-300 bg-white px-2 text-zinc-900"
-                    />
-                  </div>
-                  <div className="flex flex-col">
-                    <label className="text-xs font-medium text-zinc-500">Kedaluwarsa</label>
-                    <input
-                      type="date"
-                      value={i.tglKedaluwarsa}
-                      onChange={(e) => ubahItem(i.kunci, { tglKedaluwarsa: e.target.value })}
-                      className="min-h-11 rounded-lg border border-zinc-300 bg-white px-2 text-zinc-900"
-                    />
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+            {jenis === "kredit" && (
+              <>
+                <label className="text-sm font-medium text-zinc-700">Jatuh tempo (opsional)</label>
+                <input
+                  type="date"
+                  value={jatuhTempo}
+                  onChange={(e) => setJatuhTempo(e.target.value)}
+                  className="min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-zinc-900"
+                />
+              </>
+            )}
+          </section>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
-        <div className="flex items-center gap-3">
-          <Ikon nama="keuangan" className="h-6 w-6 text-emerald-700" />
-          <div>
-            <p className="text-sm text-zinc-500">Total</p>
-            <p className="text-xl font-bold">{rupiah.format(total)}</p>
+          <CariBarang onPilih={tambahBarang} />
+
+          <section className="flex flex-col gap-2">
+            <h2 className="flex items-center gap-2 text-lg font-bold">
+              <Ikon nama="barang" className="h-5 w-5" />
+              Daftar barang diterima
+            </h2>
+            {items.length === 0 ? (
+              <p className="rounded-xl border border-zinc-200 bg-white p-5 text-sm text-zinc-500">
+                Belum ada barang.
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {items.map((i) => (
+                  <li key={i.kunci} className="flex flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-medium">
+                        {i.namaItem}{" "}
+                        <span className="text-xs text-zinc-500">({i.satuan})</span>
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setItems((lama) => lama.filter((x) => x.kunci !== i.kunci))}
+                        className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+                      >
+                        <Ikon nama="hapus" className="h-4 w-4" />
+                        Hapus
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                      <div className="flex flex-col">
+                        <label className="text-xs font-medium text-zinc-500">Jumlah</label>
+                        <input
+                          type="number"
+                          min={0}
+                          step="0.001"
+                          value={i.jumlah}
+                          onChange={(e) => ubahItem(i.kunci, { jumlah: Number(e.target.value) })}
+                          className="min-h-11 rounded-lg border border-zinc-300 bg-white px-2 text-zinc-900"
+                        />
+                      </div>
+                      <div className="flex flex-col">
+                        <label className="text-xs font-medium text-zinc-500">Harga beli</label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={i.hargaBeli}
+                          onChange={(e) => ubahItem(i.kunci, { hargaBeli: Number(e.target.value) })}
+                          className="min-h-11 rounded-lg border border-zinc-300 bg-white px-2 text-zinc-900"
+                        />
+                      </div>
+                      <div className="flex flex-col">
+                        <label className="text-xs font-medium text-zinc-500">Kedaluwarsa</label>
+                        <input
+                          type="date"
+                          value={i.tglKedaluwarsa}
+                          onChange={(e) => ubahItem(i.kunci, { tglKedaluwarsa: e.target.value })}
+                          className="min-h-11 rounded-lg border border-zinc-300 bg-white px-2 text-zinc-900"
+                        />
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <div className="flex items-center gap-3">
+              <Ikon nama="keuangan" className="h-6 w-6 text-emerald-700" />
+              <div>
+                <p className="text-sm text-zinc-500">Total</p>
+                <p className="text-xl font-bold">{rupiah.format(total)}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={simpan}
+              disabled={memuat || items.length === 0}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
+            >
+              <Ikon nama="centang" className="h-4 w-4" />
+              {memuat ? "Menyimpan…" : "Simpan Penerimaan"}
+            </button>
           </div>
-        </div>
-        <button
-          type="button"
-          onClick={simpan}
-          disabled={memuat || items.length === 0}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
-        >
-          <Ikon nama="centang" className="h-4 w-4" />
-          {memuat ? "Menyimpan…" : "Simpan Penerimaan"}
-        </button>
-      </div>
+        </>
+      )}
     </div>
   );
 }

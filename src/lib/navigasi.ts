@@ -1,11 +1,19 @@
 import type { NamaIkon } from "@/components/Ikon";
-import { PERAN, type NamaPeran } from "@/lib/auth/peran";
+import {
+  bolehLihat,
+  bolehUbah,
+  SUMBER_DAYA,
+  type SumberDaya,
+  type TingkatAkses,
+} from "@/lib/auth/izin";
+import type { NamaPeran } from "@/lib/auth/peran";
 
 /**
  * Satu sumber menu untuk sidebar (layout) dan kartu Dasbor.
  * Tujuannya: tidak ada lagi layar yang tampil di sidebar tetapi "hilang" di Dasbor (temuan Y3),
  * dan navigasi mengikuti lima tahap journey, bukan daftar fitur.
- * Hak akses per peran tetap dijaga di sini (lapisan UI) — server tetap menolak lewat `requireRole`.
+ * Visibilitas menu mengikuti PETA IZIN terpusat (src/lib/auth/izin.ts); server
+ * tetap menolak lewat `requireIzin`.
  */
 
 export type NomorTahap = 1 | 2 | 3 | 4 | 5;
@@ -27,8 +35,10 @@ export type ItemMenu = {
   keterangan: string;
   ikon: NamaIkon;
   tahap: NomorTahap;
-  /** Bila kosong, semua peran boleh. Bila diisi, hanya peran tsb. */
-  peran?: NamaPeran[];
+  /** Sumber daya pada PETA IZIN yang mengatur menu ini. */
+  sumber: SumberDaya;
+  /** Tingkat minimum agar menu tampil (default "lihat"). */
+  butuh?: TingkatAkses;
 };
 
 /**
@@ -43,6 +53,7 @@ export const MENU: ItemMenu[] = [
     keterangan: "Catat barang yang perlu dibeli.",
     ikon: "belanja",
     tahap: 1,
+    sumber: SUMBER_DAYA.DAFTAR_BELANJA,
   },
   {
     href: "/penerimaan",
@@ -50,7 +61,7 @@ export const MENU: ItemMenu[] = [
     keterangan: "Catat barang masuk: tunai, kredit, atau titipan.",
     ikon: "penerimaan",
     tahap: 1,
-    peran: [PERAN.PEMILIK, PERAN.PENERUS_USAHA],
+    sumber: SUMBER_DAYA.PENERIMAAN,
   },
   // Tahap 2 — Terima & Tata Barang
   {
@@ -59,6 +70,7 @@ export const MENU: ItemMenu[] = [
     keterangan: "Cari barang, lihat stok dan harga jual.",
     ikon: "barang",
     tahap: 2,
+    sumber: SUMBER_DAYA.CEK_STOK,
   },
   {
     href: "/opname",
@@ -66,7 +78,7 @@ export const MENU: ItemMenu[] = [
     keterangan: "Hitung ulang stok fisik, catat bila ada selisih.",
     ikon: "opname",
     tahap: 2,
-    peran: [PERAN.PEMILIK, PERAN.PENERUS_USAHA],
+    sumber: SUMBER_DAYA.OPNAME,
   },
   {
     href: "/titip",
@@ -74,7 +86,7 @@ export const MENU: ItemMenu[] = [
     keterangan: "Kelola barang titipan dan bagi hasilnya.",
     ikon: "titip",
     tahap: 2,
-    peran: [PERAN.PEMILIK, PERAN.PENERUS_USAHA],
+    sumber: SUMBER_DAYA.TITIP_JUAL,
   },
   // Tahap 3 — Jual & Layani
   {
@@ -83,6 +95,16 @@ export const MENU: ItemMenu[] = [
     keterangan: "Catat penjualan: pindai barcode, favorit, atau harga manual.",
     ikon: "jual",
     tahap: 3,
+    sumber: SUMBER_DAYA.PENJUALAN,
+    butuh: "ubah",
+  },
+  {
+    href: "/transaksi",
+    label: "Riwayat Transaksi",
+    keterangan: "Lihat daftar penjualan dan batalkan bila perlu.",
+    ikon: "jual",
+    tahap: 3,
+    sumber: SUMBER_DAYA.PENJUALAN,
   },
   {
     href: "/kasbon",
@@ -90,6 +112,7 @@ export const MENU: ItemMenu[] = [
     keterangan: "Pantau kasbon pelanggan dan catat pelunasan.",
     ikon: "kasbon",
     tahap: 3,
+    sumber: SUMBER_DAYA.KASBON,
   },
   {
     href: "/retur",
@@ -97,6 +120,7 @@ export const MENU: ItemMenu[] = [
     keterangan: "Catat barang yang dikembalikan pelanggan.",
     ikon: "retur",
     tahap: 3,
+    sumber: SUMBER_DAYA.RETUR_PELANGGAN,
   },
   // Tahap 4 — Tutup Toko
   {
@@ -105,6 +129,7 @@ export const MENU: ItemMenu[] = [
     keterangan: "Bandingkan uang fisik dengan kas seharusnya.",
     ikon: "rekap",
     tahap: 4,
+    sumber: SUMBER_DAYA.REKAP_HARIAN,
   },
   // Tahap 5 — Laporan & Evaluasi
   {
@@ -113,7 +138,7 @@ export const MENU: ItemMenu[] = [
     keterangan: "Laba-rugi per lini, margin barang, dan ekspor data.",
     ikon: "laporan",
     tahap: 5,
-    peran: [PERAN.PEMILIK, PERAN.PENERUS_USAHA],
+    sumber: SUMBER_DAYA.LAPORAN,
   },
   {
     href: "/keuangan",
@@ -121,7 +146,7 @@ export const MENU: ItemMenu[] = [
     keterangan: "Catat pengeluaran dan bayar hutang pemasok.",
     ikon: "keuangan",
     tahap: 5,
-    peran: [PERAN.PEMILIK, PERAN.PENERUS_USAHA],
+    sumber: SUMBER_DAYA.PENGELUARAN,
   },
   {
     href: "/notifikasi",
@@ -129,6 +154,7 @@ export const MENU: ItemMenu[] = [
     keterangan: "Peringatan stok menipis, hampir kedaluwarsa, kasbon jatuh tempo.",
     ikon: "notifikasi",
     tahap: 5,
+    sumber: SUMBER_DAYA.NOTIFIKASI,
   },
   {
     href: "/log",
@@ -136,13 +162,26 @@ export const MENU: ItemMenu[] = [
     keterangan: "Lihat catatan perubahan data.",
     ikon: "log",
     tahap: 5,
-    peran: [PERAN.PEMILIK],
+    sumber: SUMBER_DAYA.RIWAYAT_AKTIVITAS,
+  },
+  {
+    href: "/pengguna",
+    label: "Kelola Pengguna",
+    keterangan: "Tambah akun, atur peran, nonaktifkan, dan reset PIN.",
+    ikon: "akun",
+    tahap: 5,
+    sumber: SUMBER_DAYA.KELOLA_PENGGUNA,
   },
 ];
 
+/** Apakah peran boleh melihat satu item menu (memakai peta izin terpusat). */
+export function bolehMenu(peran: NamaPeran, item: ItemMenu): boolean {
+  return item.butuh === "ubah" ? bolehUbah(peran, item.sumber) : bolehLihat(peran, item.sumber);
+}
+
 /** Menu yang boleh dilihat peran tertentu. */
 export function menuUntuk(peran: NamaPeran): ItemMenu[] {
-  return MENU.filter((m) => !m.peran || m.peran.includes(peran));
+  return MENU.filter((m) => bolehMenu(peran, m));
 }
 
 /** Menu peran tertentu, dikelompokkan per tahap journey (hanya tahap yang ada isinya). */
