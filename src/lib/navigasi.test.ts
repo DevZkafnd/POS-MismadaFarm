@@ -13,14 +13,13 @@ function tautan(item: ItemMenu): string {
 }
 
 const HARAPAN: Record<string, string[]> = {
-  // Pemilik: berwenang penuh atas hampir semua sumber daya (hak penerus dialihkan).
+  // Pemilik: pengelola & pengawas. Tidak melihat "Jual Barang" (Pemilik tidak menjual).
   [PERAN.PEMILIK]: [
     "/belanja",
     "/penerimaan",
     "/barang",
     "/opname",
     "/titip",
-    "/jual",
     "/transaksi",
     "/kasbon",
     "/retur",
@@ -31,18 +30,14 @@ const HARAPAN: Record<string, string[]> = {
     "/log",
     "/pengguna",
   ],
-  // Kasir: operasional harian. Tidak ada opname, laporan, log, pengguna.
+  // Kasir: fokus jual — jual, riwayat, kasbon, retur, cek stok, rekap, notifikasi.
   [PERAN.KASIR]: [
-    "/belanja",
-    "/penerimaan",
     "/barang",
-    "/titip",
     "/jual",
     "/transaksi",
     "/kasbon",
     "/retur",
     "/rekap",
-    "/keuangan",
     "/notifikasi",
   ],
 };
@@ -54,11 +49,19 @@ describe("menu sidebar per peran", () => {
     });
   }
 
-  it("menu 'ubah'-saja (Jual Barang) terlihat untuk Pemilik & Kasir", () => {
+  it("menu 'ubah'-saja (Jual Barang) hanya terlihat untuk Kasir", () => {
     const jual = MENU.find((m) => m.href === "/jual")!;
     expect(jual.butuh).toBe("ubah");
-    expect(bolehMenu(PERAN.PEMILIK, jual)).toBe(true);
+    expect(bolehMenu(PERAN.PEMILIK, jual)).toBe(false);
     expect(bolehMenu(PERAN.KASIR, jual)).toBe(true);
+  });
+
+  it("pengadaan & keuangan (Penerimaan, Titip Jual, Belanja, Keuangan) hanya untuk Pemilik", () => {
+    for (const href of ["/penerimaan", "/titip", "/belanja", "/keuangan"]) {
+      const menu = MENU.find((m) => m.href === href)!;
+      expect(bolehMenu(PERAN.PEMILIK, menu)).toBe(true);
+      expect(bolehMenu(PERAN.KASIR, menu)).toBe(false);
+    }
   });
 
   it("Hitung Stok & Riwayat Aktivitas & Kelola Pengguna hanya untuk Pemilik", () => {

@@ -5,31 +5,43 @@ import { useEffect, useState } from "react";
 import Ikon, { type NamaIkon } from "@/components/Ikon";
 import { izinkan } from "@/lib/auth/klien";
 import { SUMBER_DAYA, type TingkatAkses } from "@/lib/auth/izin";
-import { LABEL_PERAN, type NamaPeran } from "@/lib/auth/peran";
+import { LABEL_PERAN, PERAN, type NamaPeran } from "@/lib/auth/peran";
 import { menuPerTahap } from "@/lib/navigasi";
 
 type Pengguna = { nama: string; username: string; peran: NamaPeran };
 
 /**
  * Layar utama. Dua bagian:
- * 1) "Aksi cepat" — 3–4 tombol besar untuk tugas tersering (semua peran), agar beban kognitif turun
- *    dan kasir tidak perlu mencari menu (Hukum Hick).
+ * 1) "Aksi cepat" — tombol besar untuk tugas tersering, DIBEDAKAN per peran agar
+ *    Kasir jelas berbeda dari Pemilik: Kasir = alur jual, Pemilik = pengelolaan.
  * 2) Menu lengkap yang dikelompokkan mengikuti lima tahap journey; memakai sumber menu yang sama
  *    dengan sidebar sehingga tidak ada layar yang "hilang" (temuan Y3).
  */
 
-const AKSI_CEPAT: {
+type AksiCepat = {
   href: string;
   judul: string;
   ikon: NamaIkon;
   sumber: (typeof SUMBER_DAYA)[keyof typeof SUMBER_DAYA];
   butuh?: TingkatAkses;
-}[] = [
-  { href: "/jual", judul: "Jual Barang", ikon: "jual", sumber: SUMBER_DAYA.PENJUALAN, butuh: "ubah" },
-  { href: "/barang", judul: "Cek Stok", ikon: "barang", sumber: SUMBER_DAYA.CEK_STOK },
-  { href: "/kasbon", judul: "Kasbon", ikon: "kasbon", sumber: SUMBER_DAYA.KASBON },
-  { href: "/rekap", judul: "Tutup Toko", ikon: "rekap", sumber: SUMBER_DAYA.REKAP_HARIAN, butuh: "ubah" },
-];
+};
+
+const AKSI_CEPAT: Record<NamaPeran, AksiCepat[]> = {
+  // Kasir: alur harian di depan meja — jual, cek stok, kasbon, tutup toko.
+  [PERAN.KASIR]: [
+    { href: "/jual", judul: "Jual Barang", ikon: "jual", sumber: SUMBER_DAYA.PENJUALAN, butuh: "ubah" },
+    { href: "/barang", judul: "Cek Stok", ikon: "barang", sumber: SUMBER_DAYA.CEK_STOK },
+    { href: "/kasbon", judul: "Kasbon", ikon: "kasbon", sumber: SUMBER_DAYA.KASBON, butuh: "ubah" },
+    { href: "/rekap", judul: "Tutup Toko", ikon: "rekap", sumber: SUMBER_DAYA.REKAP_HARIAN, butuh: "ubah" },
+  ],
+  // Pemilik: pengadaan, penataan stok, dan laporan (Pemilik tidak menjual).
+  [PERAN.PEMILIK]: [
+    { href: "/penerimaan", judul: "Penerimaan Barang", ikon: "penerimaan", sumber: SUMBER_DAYA.PENERIMAAN, butuh: "ubah" },
+    { href: "/barang", judul: "Cek Stok & Barang", ikon: "barang", sumber: SUMBER_DAYA.CEK_STOK },
+    { href: "/opname", judul: "Hitung Stok", ikon: "opname", sumber: SUMBER_DAYA.OPNAME, butuh: "ubah" },
+    { href: "/laporan", judul: "Laporan", ikon: "laporan", sumber: SUMBER_DAYA.LAPORAN, butuh: "ubah" },
+  ],
+};
 
 export default function HalamanDasbor() {
   const [pengguna, setPengguna] = useState<Pengguna | null>(null);
@@ -50,7 +62,9 @@ export default function HalamanDasbor() {
 
   const grupMenu = menuPerTahap(pengguna.peran);
   // Tombol aksi cepat disembunyikan bila peran hanya berhak "lihat" (Tabel 4.10).
-  const aksiCepat = AKSI_CEPAT.filter((a) => izinkan(pengguna.peran, a.sumber, a.butuh ?? "lihat"));
+  const aksiCepat = AKSI_CEPAT[pengguna.peran].filter((a) =>
+    izinkan(pengguna.peran, a.sumber, a.butuh ?? "lihat"),
+  );
 
   return (
     <div className="flex flex-col gap-6">

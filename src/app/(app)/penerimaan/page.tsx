@@ -333,7 +333,7 @@ function DaftarPenerimaan() {
   return (
     <section className="flex flex-col gap-2">
       <p className="text-sm text-zinc-500">
-        Anda hanya berhak melihat. Pencatatan penerimaan dilakukan oleh Pemilik atau Kasir.
+        Anda hanya berhak melihat. Pencatatan penerimaan dilakukan oleh Pemilik.
       </p>
 
       {galat && (
