@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { asc, eq, sql } from "drizzle-orm";
-import { SEMUA_PERAN } from "@/lib/auth/peran";
-import { requireRole } from "@/lib/auth/rbac";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
+import { requireIzin } from "@/lib/auth/rbac";
 import { pelanggan, pelunasanPiutang, piutang } from "@/lib/db/schema";
 import { statusDariSaldo } from "@/lib/domain/saldo";
 import { bacaJson, butuhDb, GalatHttp, responsGalat } from "@/lib/http";
@@ -16,7 +16,7 @@ import { skemaPelunasan } from "@/lib/validasi/kasbon";
 export async function GET() {
   await connection();
   try {
-    await requireRole(SEMUA_PERAN);
+    await requireIzin(SUMBER_DAYA.KASBON, "lihat");
     const db = butuhDb();
 
     const daftar = await db
@@ -48,7 +48,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const sesi = await requireRole(SEMUA_PERAN);
+    const sesi = await requireIzin(SUMBER_DAYA.KASBON, "ubah");
     const db = butuhDb();
     const isi = skemaPelunasan.parse(await bacaJson(req));
 

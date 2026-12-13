@@ -1,6 +1,7 @@
 import { type NextRequest, connection } from "next/server";
 import { type SQL, and, asc, eq, ilike, or, sql } from "drizzle-orm";
-import { butuhSesi, requireRole } from "@/lib/auth/rbac";
+import { butuhSesi, requireIzin } from "@/lib/auth/rbac";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
 import { PERAN } from "@/lib/auth/peran";
 import { barang, liniUsaha } from "@/lib/db/schema";
 import { butuhDb, responsGalat } from "@/lib/http";
@@ -83,7 +84,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   await connection();
   try {
-    await requireRole([PERAN.PEMILIK, PERAN.PENERUS_USAHA]);
+    await requireIzin(SUMBER_DAYA.MASTER_BARANG, "ubah");
     const db = butuhDb();
 
     const body = (await req.json()) as unknown;

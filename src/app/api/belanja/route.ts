@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { and, asc, eq, sql } from "drizzle-orm";
-import { SEMUA_PERAN } from "@/lib/auth/peran";
-import { requireRole } from "@/lib/auth/rbac";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
+import { requireIzin } from "@/lib/auth/rbac";
 import { barang, liniUsaha } from "@/lib/db/schema";
 import { butuhDb, responsGalat } from "@/lib/http";
 
@@ -12,7 +12,7 @@ import { butuhDb, responsGalat } from "@/lib/http";
 export async function GET() {
   await connection();
   try {
-    await requireRole(SEMUA_PERAN);
+    await requireIzin(SUMBER_DAYA.DAFTAR_BELANJA, "lihat");
     const db = butuhDb();
 
     const stokTotal = sql<number>`coalesce((select sum(sb.jumlah_sisa) from stok_batch sb where sb.id_barang = ${barang.idBarang}), 0)::float`;

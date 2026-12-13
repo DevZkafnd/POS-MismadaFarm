@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { asc } from "drizzle-orm";
-import { PERAN } from "@/lib/auth/peran";
-import { butuhSesi, requireRole } from "@/lib/auth/rbac";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
+import { butuhSesi, requireIzin } from "@/lib/auth/rbac";
 import { pemasok } from "@/lib/db/schema";
 import { bacaJson, butuhDb, responsGalat } from "@/lib/http";
 import { catatAktivitas } from "@/lib/log";
@@ -9,7 +9,8 @@ import { skemaPemasokBaru } from "@/lib/validasi/penerimaan";
 
 /**
  * GET /api/pemasok — daftar pemasok untuk form penerimaan (F06).
- * POST /api/pemasok — tambah pemasok baru (pemilik / penerus usaha).
+ * POST /api/pemasok — tambah pemasok baru. Mengikuti izin PENERIMAAN "ubah"
+ * (Kasir & Penerus Usaha), karena menambah pemasok adalah bagian alur penerimaan.
  */
 
 export async function GET() {
@@ -31,7 +32,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const sesi = await requireRole([PERAN.PEMILIK, PERAN.PENERUS_USAHA]);
+    const sesi = await requireIzin(SUMBER_DAYA.PENERIMAAN, "ubah");
     const db = butuhDb();
     const isi = skemaPemasokBaru.parse(await bacaJson(req));
 

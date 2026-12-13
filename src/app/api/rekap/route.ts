@@ -1,8 +1,8 @@
 import { connection, type NextRequest } from "next/server";
 import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "@/lib/db";
-import { SEMUA_PERAN } from "@/lib/auth/peran";
-import { requireRole } from "@/lib/auth/rbac";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
+import { requireIzin } from "@/lib/auth/rbac";
 import {
   pembayaranHutang,
   pelunasanPiutang,
@@ -65,7 +65,7 @@ async function komponenTanggal(db: Db, tanggal: string) {
 export async function GET(req: NextRequest) {
   await connection();
   try {
-    await requireRole(SEMUA_PERAN);
+    await requireIzin(SUMBER_DAYA.REKAP_HARIAN, "lihat");
     const db = butuhDb();
     const tanggal = req.nextUrl.searchParams.get("tanggal") ?? tanggalJakarta();
 
@@ -81,7 +81,7 @@ export async function GET(req: NextRequest) {
 /** POST /api/rekap — simpan / kunci rekap hari ini (BR-09). */
 export async function POST(req: Request) {
   try {
-    const sesi = await requireRole(SEMUA_PERAN);
+    const sesi = await requireIzin(SUMBER_DAYA.REKAP_HARIAN, "ubah");
     const db = butuhDb();
     const isi = skemaRekap.parse(await bacaJson(req));
     const tanggal = tanggalJakarta();

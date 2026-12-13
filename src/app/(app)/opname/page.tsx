@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import Ikon from "@/components/Ikon";
 import { hitungSelisihOpname, LABEL_STATUS_OPNAME, type StatusOpname } from "@/lib/domain/opname";
-import { PERAN } from "@/lib/auth/peran";
+import { izinkan } from "@/lib/auth/klien";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
+import { type NamaPeran } from "@/lib/auth/peran";
 
 /**
  * Stok opname (F16 / FR-11, BR-08).
@@ -298,10 +300,10 @@ function DaftarOpname({ onSukses }: { onSukses: () => void }) {
   const [daftar, setDaftar] = useState<Opname[]>([]);
   const [memuat, setMemuat] = useState(true);
   const [galat, setGalat] = useState<string | null>(null);
-  const [peran, setPeran] = useState<string | null>(null);
+  const [peran, setPeran] = useState<NamaPeran | null>(null);
   const [pilih, setPilih] = useState<Opname | null>(null);
 
-  const bisaSetujui = peran === PERAN.PENERUS_USAHA;
+  const bisaSetujui = izinkan(peran, SUMBER_DAYA.OPNAME_SETUJUI, "ubah");
 
   useEffect(() => {
     let batal = false;
@@ -312,7 +314,7 @@ function DaftarOpname({ onSukses }: { onSukses: () => void }) {
       .then(([dataOpname, dataMe]: [{ opname: Opname[] }, { pengguna?: { peran: string } }]) => {
         if (batal) return;
         setDaftar(dataOpname.opname);
-        setPeran(dataMe.pengguna?.peran ?? null);
+        setPeran((dataMe.pengguna?.peran ?? null) as NamaPeran | null);
       })
       .catch(() => {
         if (!batal) setGalat("Gagal memuat daftar opname.");

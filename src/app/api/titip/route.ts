@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { desc, eq, isNotNull } from "drizzle-orm";
-import { PERAN } from "@/lib/auth/peran";
-import { requireRole } from "@/lib/auth/rbac";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
+import { requireIzin } from "@/lib/auth/rbac";
 import { barang, hutangPemasok, pemasok, titipJual } from "@/lib/db/schema";
 import { kewajibanTitip } from "@/lib/domain/titip";
 import { butuhDb, responsGalat } from "@/lib/http";
@@ -14,7 +14,7 @@ import { butuhDb, responsGalat } from "@/lib/http";
 export async function GET() {
   await connection();
   try {
-    await requireRole([PERAN.PEMILIK, PERAN.PENERUS_USAHA]);
+    await requireIzin(SUMBER_DAYA.TITIP_JUAL, "lihat");
     const db = butuhDb();
 
     const daftar = await db

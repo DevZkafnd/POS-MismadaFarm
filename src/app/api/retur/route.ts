@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { and, desc, eq, sql } from "drizzle-orm";
-import { PERAN, SEMUA_PERAN } from "@/lib/auth/peran";
-import { requireRole } from "@/lib/auth/rbac";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
+import { requireIzin } from "@/lib/auth/rbac";
 import { barang, detailPenerimaan, detailPenjualan, retur, stokBatch, transaksiPenjualan } from "@/lib/db/schema";
 import { nilaiRetur } from "@/lib/domain/retur";
 import { alokasiFefo } from "@/lib/domain/stok";
@@ -15,7 +15,7 @@ import { skemaRetur } from "@/lib/validasi/retur";
 export async function GET() {
   await connection();
   try {
-    await requireRole(SEMUA_PERAN);
+    await requireIzin(SUMBER_DAYA.RETUR_PELANGGAN, "lihat");
     const db = butuhDb();
 
     const daftar = await db
@@ -52,13 +52,12 @@ export async function GET() {
  */
 export async function POST(req: Request) {
   try {
-    const sesi = await requireRole(SEMUA_PERAN);
     const db = butuhDb();
     const isi = skemaRetur.parse(await bacaJson(req));
-
-    if (isi.jenis === "pemasok" && sesi.peran === PERAN.KASIR) {
-      throw new GalatHttp(403, "akses_ditolak", "Kasir tidak boleh mencatat retur ke pemasok.");
-    }
+    const sesi = await requireIzin(
+      isi.jenis === "pemasok" ? SUMBER_DAYA.RETUR_PEMASOK : SUMBER_DAYA.RETUR_PELANGGAN,
+      "ubah",
+    );
 
     const hasil = await db.transaction(async (tx) => {
       const [master] = await tx.select().from(barang).where(eq(barang.idBarang, isi.idBarang));

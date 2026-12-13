@@ -1,7 +1,7 @@
 import { connection, type NextRequest } from "next/server";
 import { and, eq, sql, type SQL } from "drizzle-orm";
-import { PERAN } from "@/lib/auth/peran";
-import { requireRole } from "@/lib/auth/rbac";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
+import { requireIzin } from "@/lib/auth/rbac";
 import {
   barang,
   detailPenjualan,
@@ -27,7 +27,7 @@ import { butuhDb, responsGalat } from "@/lib/http";
 export async function GET(req: NextRequest) {
   await connection();
   try {
-    await requireRole([PERAN.PEMILIK, PERAN.PENERUS_USAHA]);
+    await requireIzin(SUMBER_DAYA.LAPORAN, "lihat");
     const db = butuhDb();
 
     const dari = req.nextUrl.searchParams.get("dari");

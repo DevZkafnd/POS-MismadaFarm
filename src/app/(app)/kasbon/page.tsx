@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Ikon from "@/components/Ikon";
+import { izinkan, usePenggunaAktif } from "@/lib/auth/klien";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
 
 type StatusKasbon = "belum" | "sebagian" | "lunas";
 
@@ -66,6 +68,8 @@ function DaftarKasbon({ onPilih }: { onPilih: (k: Kasbon) => void }) {
   const [total, setTotal] = useState(0);
   const [memuat, setMemuat] = useState(true);
   const [galat, setGalat] = useState<string | null>(null);
+  const { pengguna } = usePenggunaAktif();
+  const bolehCatatBayar = izinkan(pengguna?.peran, SUMBER_DAYA.KASBON, "ubah");
 
   useEffect(() => {
     let batal = false;
@@ -129,7 +133,7 @@ function DaftarKasbon({ onPilih }: { onPilih: (k: Kasbon) => void }) {
                   <p className="text-lg font-bold">{rupiah.format(k.saldo)}</p>
                   <p className="text-xs text-zinc-500">Awal {rupiah.format(k.nilaiAwal)}</p>
                 </div>
-                {k.status !== "lunas" && (
+                {bolehCatatBayar && k.status !== "lunas" && (
                   <button
                     type="button"
                     onClick={() => onPilih(k)}

@@ -1,7 +1,7 @@
 import { type NextRequest, connection } from "next/server";
 import { desc, eq } from "drizzle-orm";
-import { PERAN } from "@/lib/auth/peran";
-import { requireRole } from "@/lib/auth/rbac";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
+import { requireIzin } from "@/lib/auth/rbac";
 import { logAktivitas, pengguna } from "@/lib/db/schema";
 import { butuhDb, responsGalat } from "@/lib/http";
 
@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   // Selalu dirender saat permintaan (bukan saat build): bergantung sesi & DB.
   await connection();
   try {
-    await requireRole([PERAN.PEMILIK]);
+    await requireIzin(SUMBER_DAYA.RIWAYAT_AKTIVITAS, "lihat");
     const db = butuhDb();
 
     const limitDiminta = Number(req.nextUrl.searchParams.get("limit") ?? 100);

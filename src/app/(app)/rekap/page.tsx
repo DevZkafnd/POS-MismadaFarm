@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Ikon from "@/components/Ikon";
+import { izinkan, usePenggunaAktif } from "@/lib/auth/klien";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
 
 /**
  * Rekap harian + pembanding kas (F11 / FR-13, BR-09).
@@ -55,6 +57,8 @@ export default function HalamanRekap() {
 function FormRekap({ onSukses }: { onSukses: () => void }) {
   const [memuat, setMemuat] = useState(true);
   const [galat, setGalat] = useState<string | null>(null);
+  const { pengguna } = usePenggunaAktif();
+  const bolehUbah = izinkan(pengguna?.peran, SUMBER_DAYA.REKAP_HARIAN, "ubah");
 
   const [tanggal, setTanggal] = useState("");
   const [komponen, setKomponen] = useState<Komponen | null>(null);
@@ -251,13 +255,13 @@ function FormRekap({ onSukses }: { onSukses: () => void }) {
         {galatForm && <p className="text-sm text-red-700">{galatForm}</p>}
         {pesan && <p className="text-sm text-emerald-700">{pesan}</p>}
 
-        {!terkunci && (
+        {!terkunci && bolehUbah && (
           <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
             Langkah 3 — Simpan atau kunci
           </p>
         )}
 
-        {!terkunci && !konfirmasiKunci && (
+        {!terkunci && bolehUbah && !konfirmasiKunci && (
           <div className="flex flex-col gap-2 sm:flex-row">
             <button
               type="button"
@@ -280,7 +284,7 @@ function FormRekap({ onSukses }: { onSukses: () => void }) {
           </div>
         )}
 
-        {!terkunci && konfirmasiKunci && (
+        {!terkunci && bolehUbah && konfirmasiKunci && (
           <div className="flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
             <p className="flex items-center gap-2 text-sm font-medium text-amber-900">
               <Ikon nama="peringatan" className="h-4 w-4 shrink-0" />
