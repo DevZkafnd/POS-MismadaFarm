@@ -41,7 +41,7 @@ Peran pelaku: **K** = Kasir, **P** = Pemilik, **PU** = Penerus Usaha.
 | Jumlah layar | **5** (Dasbor, Jual, + 3 modal: Pemindai, Pembayaran, Struk) |
 | Jumlah isian | **1** ("Uang diterima") |
 | Istilah teknis | **2** ("Pindai Barcode", "kode barcode", "Keranjang") |
-| Potensi salah | Barcode tak terbaca → pengguna tidak tahu harus pindah ke jalur Favorit/Manual; izin kamera ditolak tanpa jalan keluar jelas; tombol **Simpan** nonaktif bila uang belum diisi **tanpa penjelasan** |
+| Potensi salah | Barcode tak terbaca → pengguna tidak tahu harus pindah ke jalur Katalog/Manual; izin kamera ditolak tanpa jalan keluar jelas; tombol **Simpan** nonaktif bila uang belum diisi **tanpa penjelasan** |
 
 ### U2 — Transaksi harga manual / barang tanpa barcode (K)
 

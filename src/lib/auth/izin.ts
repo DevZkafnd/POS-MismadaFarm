@@ -100,16 +100,17 @@ export const PETA_IZIN: Record<SumberDaya, Record<NamaPeran, TingkatAkses | null
     [PERAN.KASIR]: UBAH,
     [PERAN.PENERUS_USAHA]: UBAH,
   },
-  // Ubah master barang & harga: hanya Penerus Usaha (V).
+  // Ubah master barang (nama, barcode, satuan, stok minimum) & harga:
+  // Pemilik V — pemilik toko yang mengatur data barang; Penerus Usaha L (memantau); Kasir –.
   [SUMBER_DAYA.MASTER_BARANG]: {
-    [PERAN.PEMILIK]: null,
+    [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: null,
-    [PERAN.PENERUS_USAHA]: UBAH,
+    [PERAN.PENERUS_USAHA]: LIHAT,
   },
   [SUMBER_DAYA.HARGA_BARANG]: {
-    [PERAN.PEMILIK]: null,
+    [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: null,
-    [PERAN.PENERUS_USAHA]: UBAH,
+    [PERAN.PENERUS_USAHA]: LIHAT,
   },
   // Stok opname & persetujuan: hanya Penerus Usaha (V).
   [SUMBER_DAYA.OPNAME]: {

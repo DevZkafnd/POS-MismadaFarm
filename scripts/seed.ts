@@ -182,7 +182,6 @@ async function main(): Promise<void> {
           hargaJualAktif: item.hargaJualAktif,
           hargaBeliTerakhir: item.hargaBeliTerakhir,
           stokMinimum: String(item.stokMinimum),
-          favorit: item.favorit,
           cepatRusak: item.cepatRusak,
         })
         .returning({ idBarang: barang.idBarang });

@@ -16,7 +16,6 @@ describe("validasiBarisBarang", () => {
         harga_beli_terakhir: "58000",
         stok_minimum: "3",
         stok_awal: "20",
-        favorit: "Ya",
         cepat_rusak: "tidak",
       },
       PETA_LINI,
@@ -27,7 +26,6 @@ describe("validasiBarisBarang", () => {
     expect(hasil.data.idLini).toBe(1);
     expect(hasil.data.hargaJualAktif).toBe(65000);
     expect(hasil.data.stokAwal).toBe(20);
-    expect(hasil.data.favorit).toBe(true);
     expect(hasil.data.cepatRusak).toBe(false);
   });
 

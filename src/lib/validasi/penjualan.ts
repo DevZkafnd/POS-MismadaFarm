@@ -5,7 +5,7 @@ import { z } from "zod";
  * Uang = bilangan bulat rupiah (Bagian 0 poin 8).
  */
 
-export const JALUR_INPUT = ["scan", "favorit", "manual"] as const;
+export const JALUR_INPUT = ["scan", "katalog", "manual"] as const;
 export type JalurInput = (typeof JALUR_INPUT)[number];
 
 export const METODE_BAYAR = ["tunai", "kasbon"] as const;
@@ -24,7 +24,7 @@ export const skemaItemPenjualan = z
     jumlah: z.number().positive("Jumlah harus lebih dari 0"),
     hargaSatuan: uang,
     jalurInput: z.enum(JALUR_INPUT),
-    /** Wajib untuk item manual; untuk scan/favorit diambil dari data barang. */
+    /** Wajib untuk item manual; untuk scan/katalog diambil dari data barang. */
     idLini: z.number().int().positive().optional(),
   })
   .superRefine((item, ctx) => {
@@ -48,7 +48,7 @@ export const skemaItemPenjualan = z
     if (!item.idBarang) {
       ctx.addIssue({
         code: "custom",
-        message: "Item jalur scan/favorit wajib punya id barang",
+        message: "Item jalur scan/katalog wajib punya id barang",
         path: ["idBarang"],
       });
     }

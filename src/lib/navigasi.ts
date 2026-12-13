@@ -92,7 +92,7 @@ export const MENU: ItemMenu[] = [
   {
     href: "/jual",
     label: "Jual Barang",
-    keterangan: "Catat penjualan: pindai barcode, favorit, atau harga manual.",
+    keterangan: "Catat penjualan: pindai barcode, pilih dari katalog, atau harga manual.",
     ikon: "jual",
     tahap: 3,
     sumber: SUMBER_DAYA.PENJUALAN,

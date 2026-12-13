@@ -209,7 +209,7 @@ Aturan skema yang wajib:
 - Siapkan fungsi pencocokan sebagai kode terpisah (menjadi **Cuplikan Kode 4.1**).
 
 **Hari 2-4: Penjualan tiga jalur (CAPST-36, F03)**
-- Layar Jual dengan tiga jalur input: **Pindai Barcode, Favorit, Harga Manual**, ditambah keranjang, total, dan tombol **Bayar Tunai**.
+- Layar Jual dengan tiga jalur input: **Pindai Barcode, Katalog, Harga Manual**, ditambah keranjang, total, dan tombol **Bayar Tunai**.
 - Harga manual **hanya berlaku pada transaksi itu** dan tidak mengubah harga master (BR-02). Keypad angka besar.
 - Transaksi tunai menghitung total dan kembalian.
 - Setiap transaksi diberi label lini usaha (F07).
@@ -227,7 +227,7 @@ Aturan skema yang wajib:
 - Demo ke pengelola dan karyawan (lihat CAPST-33), catat temuan dengan prioritas **Tinggi/Rendah**:
   - **Tinggi:** menghambat transaksi inti, data salah/hilang, atau melanggar hak akses.
   - **Rendah:** kenyamanan atau tampilan.
-- **Screenshot nyata untuk Gambar 4.19** (login, Jual, Favorit, Penerimaan Barang).
+- **Screenshot nyata untuk Gambar 4.19** (login, Jual, Katalog, Penerimaan Barang).
 
 **Keluaran iterasi 1 (pindahkan CAPST-39 ke Selesai bila ini terpenuhi):**
 - [ ] Prototipe berjalan di URL Vercel dan bisa dipasang ke layar utama HP.

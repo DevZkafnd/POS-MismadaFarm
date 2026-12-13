@@ -88,13 +88,11 @@ CREATE TABLE barang (
     harga_jual_aktif     BIGINT   NOT NULL DEFAULT 0 CHECK (harga_jual_aktif >= 0),   -- satu harga aktif (BR-01)
     harga_beli_terakhir  BIGINT   NOT NULL DEFAULT 0 CHECK (harga_beli_terakhir >= 0),
     stok_minimum         NUMERIC(12,3) NOT NULL DEFAULT 0 CHECK (stok_minimum >= 0),  -- BR-04
-    favorit              BOOLEAN  NOT NULL DEFAULT FALSE,
     cepat_rusak          BOOLEAN  NOT NULL DEFAULT FALSE             -- FEFO (BR-03)
 );
 -- Barcode unik bila ada; barang tanpa barcode boleh banyak (BR-02).
 CREATE UNIQUE INDEX uq_barang_barcode ON barang (kode_barcode) WHERE kode_barcode IS NOT NULL;
 CREATE INDEX ix_barang_lini     ON barang (id_lini);
-CREATE INDEX ix_barang_favorit  ON barang (favorit) WHERE favorit;
 
 CREATE TABLE riwayat_harga (
     id_riwayat     BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -227,7 +225,7 @@ CREATE TABLE detail_penjualan (
     harga_satuan        BIGINT   NOT NULL CHECK (harga_satuan >= 0),      -- harga saat transaksi (BR-01)
     harga_beli_saat_itu BIGINT   NOT NULL DEFAULT 0 CHECK (harga_beli_saat_itu >= 0),  -- dasar laba (BR-10)
     id_lini             SMALLINT NOT NULL REFERENCES lini_usaha(id_lini),
-    jalur_input         TEXT     NOT NULL CHECK (jalur_input IN ('scan','favorit','manual')),
+    jalur_input         TEXT     NOT NULL CHECK (jalur_input IN ('scan','katalog','manual')),
     CHECK (id_barang IS NOT NULL OR jalur_input = 'manual')
 );
 CREATE INDEX ix_detail_penjualan_transaksi ON detail_penjualan (id_transaksi);

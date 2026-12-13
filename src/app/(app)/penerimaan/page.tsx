@@ -17,6 +17,14 @@ type Barang = {
   hargaBeliTerakhir: number | null;
 };
 
+type Penerimaan = {
+  idPenerimaan: number;
+  tanggal: string;
+  jenis: string;
+  total: number;
+  namaPemasok: string;
+};
+
 type ItemTerima = {
   kunci: string;
   idBarang: number;
@@ -290,7 +298,87 @@ export default function HalamanPenerimaan() {
           </div>
         </>
       )}
+
+      {!bolehUbah && <DaftarPenerimaan />}
     </div>
+  );
+}
+
+function DaftarPenerimaan() {
+  const [daftar, setDaftar] = useState<Penerimaan[]>([]);
+  const [memuat, setMemuat] = useState(true);
+  const [galat, setGalat] = useState<string | null>(null);
+
+  useEffect(() => {
+    let batal = false;
+    fetch("/api/penerimaan?limit=50")
+      .then(async (res) => {
+        if (!res.ok) throw new Error();
+        return (await res.json()) as { penerimaan: Penerimaan[] };
+      })
+      .then((data) => {
+        if (!batal) setDaftar(data.penerimaan);
+      })
+      .catch(() => {
+        if (!batal) setGalat("Gagal memuat daftar penerimaan.");
+      })
+      .finally(() => {
+        if (!batal) setMemuat(false);
+      });
+    return () => {
+      batal = true;
+    };
+  }, []);
+
+  return (
+    <section className="flex flex-col gap-2">
+      <p className="text-sm text-zinc-500">
+        Anda hanya berhak melihat. Pencatatan penerimaan dilakukan oleh Kasir atau Penerus Usaha.
+      </p>
+
+      {galat && (
+        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{galat}</p>
+      )}
+
+      <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm">
+        <table className="w-full min-w-[520px] text-left text-sm">
+          <thead className="bg-emerald-50 text-emerald-900">
+            <tr>
+              <th className="px-3 py-3 font-semibold">Tanggal</th>
+              <th className="px-3 py-3 font-semibold">Pemasok</th>
+              <th className="px-3 py-3 font-semibold">Jenis</th>
+              <th className="px-3 py-3 font-semibold">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {daftar.map((p) => (
+              <tr key={p.idPenerimaan} className="border-t border-zinc-100">
+                <td className="px-3 py-3 text-zinc-600">{p.tanggal}</td>
+                <td className="px-3 py-3 font-medium text-zinc-900">{p.namaPemasok}</td>
+                <td className="px-3 py-3 text-zinc-600">
+                  {LABEL_JENIS[p.jenis as JenisPenerimaan] ?? p.jenis}
+                </td>
+                <td className="px-3 py-3 font-medium">{rupiah.format(p.total)}</td>
+              </tr>
+            ))}
+            {daftar.length === 0 && !memuat && (
+              <tr>
+                <td colSpan={4} className="px-3 py-8 text-center text-zinc-500">
+                  Belum ada penerimaan.
+                </td>
+              </tr>
+            )}
+            {memuat && (
+              <tr>
+                <td colSpan={4} className="px-3 py-8 text-center text-zinc-500">
+                  Memuat…
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 

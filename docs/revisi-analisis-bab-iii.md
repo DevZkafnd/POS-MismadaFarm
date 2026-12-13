@@ -412,7 +412,7 @@ Aspek yang dievaluasi meliputi:
 
 - kemudahan memilih akun dan memasukkan PIN;
 - kejelasan menu dan langkah penjualan;
-- kemudahan menemukan barang melalui barcode, favorit, atau harga manual;
+- kemudahan menemukan barang melalui barcode, katalog, atau harga manual;
 - kejelasan jumlah, harga, total, kembalian, dan pesan kesalahan;
 - kemudahan navigasi pada layar HP;
 - waktu dan jumlah kesalahan saat menyelesaikan tugas inti.

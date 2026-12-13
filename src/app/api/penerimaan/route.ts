@@ -1,4 +1,5 @@
-import { eq } from "drizzle-orm";
+import { type NextRequest, connection } from "next/server";
+import { desc, eq } from "drizzle-orm";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
 import { requireIzin } from "@/lib/auth/rbac";
 import {
@@ -13,6 +14,40 @@ import {
 import { bacaJson, butuhDb, GalatHttp, responsGalat } from "@/lib/http";
 import { catatAktivitas } from "@/lib/log";
 import { skemaPenerimaan } from "@/lib/validasi/penerimaan";
+
+/**
+ * GET /api/penerimaan — daftar penerimaan barang terbaru (F06 / FR-06).
+ *
+ * Dipakai Pemilik yang hanya berhak melihat (Tabel 4.10): menampilkan riwayat
+ * barang masuk tanpa hak mengubah.
+ */
+export async function GET(req: NextRequest) {
+  await connection();
+  try {
+    await requireIzin(SUMBER_DAYA.PENERIMAAN, "lihat");
+    const db = butuhDb();
+
+    const limitDiminta = Number(req.nextUrl.searchParams.get("limit") ?? 50);
+    const limit = Number.isFinite(limitDiminta) ? Math.min(Math.max(limitDiminta, 1), 200) : 50;
+
+    const daftar = await db
+      .select({
+        idPenerimaan: penerimaanBarang.idPenerimaan,
+        tanggal: penerimaanBarang.tanggal,
+        jenis: penerimaanBarang.jenis,
+        total: penerimaanBarang.total,
+        namaPemasok: pemasok.nama,
+      })
+      .from(penerimaanBarang)
+      .innerJoin(pemasok, eq(penerimaanBarang.idPemasok, pemasok.idPemasok))
+      .orderBy(desc(penerimaanBarang.tanggal), desc(penerimaanBarang.idPenerimaan))
+      .limit(limit);
+
+    return Response.json({ penerimaan: daftar });
+  } catch (galat) {
+    return responsGalat(galat);
+  }
+}
 
 /**
  * POST /api/penerimaan — catat penerimaan barang dari pemasok (F06 / FR-06).
