@@ -8,6 +8,19 @@
 - ✅ Repository pushed ke GitHub
 - ✅ Responsif mobile (Tailwind mobile-first)
 
+## 🔎 Verifikasi Konfigurasi (2026-12-13)
+
+Konfigurasi deploy diperiksa ulang dan **sudah siap** untuk Vercel + Neon:
+
+- `vercel.json` — `framework: nextjs`, region **sin1 (Singapore)** selaras dengan Neon
+  **ap-southeast-1**, header khusus `/sw.js` (service worker PWA) & `/manifest.webmanifest`.
+- Klien DB [src/lib/db/index.ts](file:///d:/projekan/POS%20mismada%20farm/src/lib/db/index.ts) memakai
+  `postgres(url, { max: 1, prepare: false })` → kompatibel dengan **connection pooler Neon** (serverless).
+- `.gitignore` & `.vercelignore` mengecualikan `.env*` (kecuali `.env.example`), `.next`, `.vercel`,
+  serta artefak uji — **kredensial tidak ikut ter-commit**.
+- Variabel yang wajib diisi di Vercel (Production): `DATABASE_URL` (URL **pooled**, `sslmode=require`)
+  dan `SESSION_SECRET`.
+
 ## 🚀 Deploy ke Vercel
 
 ### 1. Import dari GitHub
@@ -20,14 +33,15 @@ Buka: https://vercel.com/new
 
 Tambahkan 2 variabel untuk **Production**:
 
-**DATABASE_URL** (Neon pooled connection):
-```
-postgresql://neondb_owner:npg_wNlW0UjpAe7o@ep-ancient-dream-ao1h1qs6-pooler.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
-```
+**DATABASE_URL** (PostgreSQL terkelola dengan pooled connection):
+Gunakan URL yang dibuat pada Neon/Supabase. Pastikan mode SSL aktif:
+`sslmode=require` atau konfigurasi SSL/TLS yang setara.
 
 **SESSION_SECRET**:
-```
-TRHjYHQPslnItVSNkgy/Zea3yZ/Rm6y0iyWPlyIeW64=
+Gunakan string acak yang dibuat melalui perintah berikut. Jangan menempelkan
+nilai hasilnya ke README, source code, screenshot, atau log:
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ```
 
 ### 3. Deploy

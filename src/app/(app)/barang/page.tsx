@@ -80,7 +80,7 @@ export default function HalamanBarang() {
       <div className="flex items-center justify-between gap-3">
         <h1 className="flex items-center gap-2 text-xl font-bold">
           <Ikon nama="barang" className="h-6 w-6" />
-          Data Barang
+          Cek Stok &amp; Barang
         </h1>
         {bolehTambah && (
           <button
@@ -93,6 +93,10 @@ export default function HalamanBarang() {
           </button>
         )}
       </div>
+
+      <p className="text-sm text-zinc-500">
+        Ketik nama atau barcode untuk melihat stok dan harga.
+      </p>
 
       <input
         type="search"

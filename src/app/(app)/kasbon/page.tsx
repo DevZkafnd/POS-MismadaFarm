@@ -40,7 +40,12 @@ export default function HalamanKasbon() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-bold">Kasbon</h1>
+      <div className="flex flex-col gap-1">
+        <h1 className="text-xl font-bold">Kasbon</h1>
+        <p className="text-sm text-zinc-500">
+          Tekan “Catat Bayar” pada baris kasbon untuk mencatat pelunasan.
+        </p>
+      </div>
       <DaftarKasbon key={versi} onPilih={setPilih} />
       {pilih && (
         <DialogBayarKasbon

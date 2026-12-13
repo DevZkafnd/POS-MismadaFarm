@@ -4,8 +4,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import AntreanOffline from "@/components/AntreanOffline";
-import Ikon, { type NamaIkon } from "@/components/Ikon";
-import { LABEL_PERAN, PERAN, type NamaPeran } from "@/lib/auth/peran";
+import Ikon from "@/components/Ikon";
+import { LABEL_PERAN, type NamaPeran } from "@/lib/auth/peran";
+import { menuPerTahap } from "@/lib/navigasi";
 
 export type PenggunaAktif = {
   idPengguna: number;
@@ -13,54 +14,6 @@ export type PenggunaAktif = {
   username: string;
   peran: NamaPeran;
 };
-
-type ItemMenu = { href: string; label: string; ikon: NamaIkon; peran?: NamaPeran[] };
-
-/**
- * Menu navigasi + hak akses (Tabel 4.10).
- * Lapisan UI menyembunyikan menu; server tetap menolak lewat `requireRole`.
- */
-const MENU: ItemMenu[] = [
-  { href: "/dashboard", label: "Dasbor", ikon: "dasbor" },
-  { href: "/jual", label: "Jual", ikon: "jual" },
-  { href: "/kasbon", label: "Kasbon", ikon: "kasbon" },
-  { href: "/barang", label: "Data Barang", ikon: "barang" },
-  {
-    href: "/penerimaan",
-    label: "Penerimaan",
-    ikon: "penerimaan",
-    peran: [PERAN.PEMILIK, PERAN.PENERUS_USAHA],
-  },
-  {
-    href: "/opname",
-    label: "Stok Opname",
-    ikon: "opname",
-    peran: [PERAN.PEMILIK, PERAN.PENERUS_USAHA],
-  },
-  { href: "/retur", label: "Retur", ikon: "retur" },
-  {
-    href: "/titip",
-    label: "Titip Jual",
-    ikon: "titip",
-    peran: [PERAN.PEMILIK, PERAN.PENERUS_USAHA],
-  },
-  { href: "/belanja", label: "Daftar Belanja", ikon: "belanja" },
-  {
-    href: "/keuangan",
-    label: "Keuangan",
-    ikon: "keuangan",
-    peran: [PERAN.PEMILIK, PERAN.PENERUS_USAHA],
-  },
-  { href: "/rekap", label: "Rekap", ikon: "rekap" },
-  { href: "/notifikasi", label: "Notifikasi", ikon: "notifikasi" },
-  {
-    href: "/laporan",
-    label: "Laporan",
-    ikon: "laporan",
-    peran: [PERAN.PEMILIK, PERAN.PENERUS_USAHA],
-  },
-  { href: "/log", label: "Riwayat Aktivitas", ikon: "log", peran: [PERAN.PEMILIK] },
-];
 
 export default function LayoutAplikasi({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -102,7 +55,8 @@ export default function LayoutAplikasi({ children }: { children: React.ReactNode
   }
 
   const penggunaAktif = pengguna;
-  const menu = MENU.filter((m) => !m.peran || m.peran.includes(penggunaAktif.peran));
+  const grupMenu = menuPerTahap(penggunaAktif.peran);
+  const dasborAktif = pathname === "/dashboard";
 
   /** Isi sidebar (dipakai versi tetap di desktop & drawer di layar kecil). */
   function isiMenu(onPilih?: () => void) {
@@ -117,26 +71,45 @@ export default function LayoutAplikasi({ children }: { children: React.ReactNode
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 pb-2">
-          <ul className="flex flex-col gap-1">
-            {menu.map((m) => {
-              const aktif = pathname === m.href || pathname.startsWith(`${m.href}/`);
-              return (
-                <li key={m.href}>
-                  <Link
-                    href={m.href}
-                    onClick={onPilih}
-                    aria-current={aktif ? "page" : undefined}
-                    className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
-                      aktif ? "bg-emerald-600 text-white" : "text-emerald-50 hover:bg-white/10"
-                    }`}
-                  >
-                    <Ikon nama={m.ikon} className="h-5 w-5 shrink-0" />
-                    <span className="truncate">{m.label}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <Link
+            href="/dashboard"
+            onClick={onPilih}
+            aria-current={dasborAktif ? "page" : undefined}
+            className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
+              dasborAktif ? "bg-emerald-600 text-white" : "text-emerald-50 hover:bg-white/10"
+            }`}
+          >
+            <Ikon nama="dasbor" className="h-5 w-5 shrink-0" />
+            Dasbor
+          </Link>
+
+          {grupMenu.map(({ tahap, item }) => (
+            <div key={tahap.nomor} className="mt-3">
+              <p className="px-3 pb-1 text-xs font-semibold tracking-wide text-emerald-200/70">
+                {tahap.nomor}. {tahap.nama}
+              </p>
+              <ul className="flex flex-col gap-1">
+                {item.map((m) => {
+                  const aktif = pathname === m.href || pathname.startsWith(`${m.href}/`);
+                  return (
+                    <li key={m.href}>
+                      <Link
+                        href={m.href}
+                        onClick={onPilih}
+                        aria-current={aktif ? "page" : undefined}
+                        className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
+                          aktif ? "bg-emerald-600 text-white" : "text-emerald-50 hover:bg-white/10"
+                        }`}
+                      >
+                        <Ikon nama={m.ikon} className="h-5 w-5 shrink-0" />
+                        <span className="truncate">{m.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </nav>
 
         <div className="border-t border-white/10 p-3">

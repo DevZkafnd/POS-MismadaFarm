@@ -49,9 +49,9 @@ export default function HalamanOpname() {
   const [versi, setVersi] = useState(0);
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="flex items-center gap-2">
+      <h1 className="flex items-center gap-2 text-xl font-bold">
         <Ikon nama="opname" className="h-6 w-6" />
-        Stok Opname
+        Hitung Stok
       </h1>
       <p className="text-sm text-zinc-500">
         Hitung stok fisik. Stok baru berubah setelah disetujui Penerus Usaha.

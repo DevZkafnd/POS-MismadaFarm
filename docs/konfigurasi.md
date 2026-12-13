@@ -125,5 +125,22 @@ cadangan `@zxing/browser`. Kasir juga dapat **mengetik/menempel kode manual**.
 4. Jalankan seed produksi sekali untuk membuat akun awal, lalu ganti PIN.
 5. Deploy. Pastikan `DATABASE_URL` memakai `sslmode=require`.
 
+## 10. Pencadangan dan pemulihan
+
+Pencadangan basis data wajib dilakukan pada penyedia PostgreSQL terkelola.
+Sebelum menjalankan pencadangan lokal, pasang PostgreSQL Client Tools agar
+perintah `pg_dump` tersedia pada PATH.
+
+```bash
+npm run backup:database
+```
+
+Perintah menghasilkan satu file `.dump` dan satu manifest JSON pada
+`docs/bukti/backup/`. Nilai `DATABASE_URL` tidak ditulis pada manifest.
+
+Jadwal, retensi, lokasi penyimpanan eksternal, dan pemilik keputusan backup
+tetap harus disahkan oleh tim. Pemulihan wajib diuji ke basis data terpisah
+dan dicatat pada `docs/bukti/backup/`.
+
 Aturan biaya (NFR-06): jangan mengaktifkan layanan berbayar berbasis pemakaian
 (API LLM, WhatsApp Business API, dsb.).

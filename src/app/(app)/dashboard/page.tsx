@@ -3,78 +3,24 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Ikon, { type NamaIkon } from "@/components/Ikon";
-import { LABEL_PERAN, PERAN, type NamaPeran } from "@/lib/auth/peran";
+import { LABEL_PERAN, type NamaPeran } from "@/lib/auth/peran";
+import { menuPerTahap } from "@/lib/navigasi";
 
 type Pengguna = { nama: string; username: string; peran: NamaPeran };
 
-type Kartu = { href: string; judul: string; keterangan: string; ikon: NamaIkon; peran?: NamaPeran[] };
+/**
+ * Layar utama. Dua bagian:
+ * 1) "Aksi cepat" — 3–4 tombol besar untuk tugas tersering (semua peran), agar beban kognitif turun
+ *    dan kasir tidak perlu mencari menu (Hukum Hick).
+ * 2) Menu lengkap yang dikelompokkan mengikuti lima tahap journey; memakai sumber menu yang sama
+ *    dengan sidebar sehingga tidak ada layar yang "hilang" (temuan Y3).
+ */
 
-const KARTU: Kartu[] = [
-  {
-    href: "/jual",
-    judul: "Jual",
-    keterangan: "Catat penjualan: pindai barcode, favorit, atau harga manual.",
-    ikon: "jual",
-  },
-  {
-    href: "/kasbon",
-    judul: "Kasbon",
-    keterangan: "Pantau kasbon pelanggan dan catat pelunasan.",
-    ikon: "kasbon",
-  },
-  {
-    href: "/barang",
-    judul: "Data Barang",
-    keterangan: "Cari barang, lihat stok, dan harga jual.",
-    ikon: "barang",
-  },
-  {
-    href: "/penerimaan",
-    judul: "Penerimaan Barang",
-    keterangan: "Catat barang masuk: tunai, kredit, atau titipan.",
-    ikon: "penerimaan",
-    peran: [PERAN.PEMILIK, PERAN.PENERUS_USAHA],
-  },
-  {
-    href: "/keuangan",
-    judul: "Keuangan",
-    keterangan: "Catat pengeluaran per lini dan bayar hutang pemasok.",
-    ikon: "keuangan",
-    peran: [PERAN.PEMILIK, PERAN.PENERUS_USAHA],
-  },
-  {
-    href: "/rekap",
-    judul: "Rekap Kas Harian",
-    keterangan: "Bandingkan uang fisik dengan kas seharusnya.",
-    ikon: "rekap",
-  },
-  {
-    href: "/notifikasi",
-    judul: "Notifikasi",
-    keterangan: "Peringatan stok menipis, hampir kedaluwarsa, kasbon jatuh tempo.",
-    ikon: "notifikasi",
-  },
-  {
-    href: "/laporan",
-    judul: "Laporan",
-    keterangan: "Laba-rugi per lini, margin barang, dan ekspor data.",
-    ikon: "laporan",
-    peran: [PERAN.PEMILIK, PERAN.PENERUS_USAHA],
-  },
-  {
-    href: "/barang?ubah=1",
-    judul: "Ubah Harga",
-    keterangan: "Ubah harga jual/beli, riwayat lama tetap tersimpan.",
-    ikon: "barang",
-    peran: [PERAN.PENERUS_USAHA],
-  },
-  {
-    href: "/log",
-    judul: "Riwayat Aktivitas",
-    keterangan: "Lihat catatan perubahan data.",
-    ikon: "log",
-    peran: [PERAN.PEMILIK],
-  },
+const AKSI_CEPAT: { href: string; judul: string; ikon: NamaIkon }[] = [
+  { href: "/jual", judul: "Jual Barang", ikon: "jual" },
+  { href: "/barang", judul: "Cek Stok", ikon: "barang" },
+  { href: "/kasbon", judul: "Kasbon", ikon: "kasbon" },
+  { href: "/rekap", judul: "Tutup Toko", ikon: "rekap" },
 ];
 
 export default function HalamanDasbor() {
@@ -94,7 +40,7 @@ export default function HalamanDasbor() {
     return <p className="text-zinc-500">Memuat…</p>;
   }
 
-  const kartu = KARTU.filter((k) => !k.peran || k.peran.includes(pengguna.peran));
+  const grupMenu = menuPerTahap(pengguna.peran);
 
   return (
     <div className="flex flex-col gap-6">
@@ -108,24 +54,52 @@ export default function HalamanDasbor() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-bold">Menu cepat</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {kartu.map((k) => (
+        <h2 className="text-lg font-bold">Aksi cepat</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {AKSI_CEPAT.map((a) => (
             <Link
-              key={k.judul}
-              href={k.href}
-              className="group flex items-start gap-3 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition-colors hover:border-emerald-500 hover:bg-emerald-50"
+              key={a.href}
+              href={a.href}
+              className="group flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-white p-4 text-center shadow-sm transition-colors hover:border-emerald-500 hover:bg-emerald-50"
             >
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-700 transition-colors group-hover:bg-emerald-600 group-hover:text-white">
-                <Ikon nama={k.ikon} className="h-6 w-6" />
+              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-100 text-emerald-700 transition-colors group-hover:bg-emerald-600 group-hover:text-white">
+                <Ikon nama={a.ikon} className="h-7 w-7" />
               </span>
-              <span className="min-w-0">
-                <span className="block text-base font-semibold text-emerald-900">{k.judul}</span>
-                <span className="mt-0.5 block text-sm text-zinc-500">{k.keterangan}</span>
-              </span>
+              <span className="text-base font-semibold text-emerald-900">{a.judul}</span>
             </Link>
           ))}
         </div>
+      </section>
+
+      <section className="flex flex-col gap-5">
+        <h2 className="text-lg font-bold">Semua menu (sesuai tahap)</h2>
+        {grupMenu.map(({ tahap, item }) => (
+          <div key={tahap.nomor} className="flex flex-col gap-3">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-500">
+              <span className="grid h-6 w-6 place-items-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">
+                {tahap.nomor}
+              </span>
+              {tahap.nama}
+            </h3>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {item.map((m) => (
+                <Link
+                  key={m.href}
+                  href={m.href}
+                  className="group flex items-start gap-3 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition-colors hover:border-emerald-500 hover:bg-emerald-50"
+                >
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-700 transition-colors group-hover:bg-emerald-600 group-hover:text-white">
+                    <Ikon nama={m.ikon} className="h-6 w-6" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-base font-semibold text-emerald-900">{m.label}</span>
+                    <span className="mt-0.5 block text-sm text-zinc-500">{m.keterangan}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        ))}
       </section>
     </div>
   );
