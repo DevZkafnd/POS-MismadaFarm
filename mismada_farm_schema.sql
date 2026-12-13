@@ -40,7 +40,7 @@ CREATE TABLE peran (
     id_peran    SMALLINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     nama_peran  TEXT NOT NULL UNIQUE
 );
-COMMENT ON TABLE peran IS 'Peran RBAC: pemilik, kasir, penerus_usaha (Tabel 4.10).';
+COMMENT ON TABLE peran IS 'Peran RBAC: pemilik, kasir. (Peran penerus_usaha dihapus; haknya dialihkan ke pemilik.)';
 
 CREATE TABLE pengguna (
     id_pengguna    BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -269,7 +269,7 @@ CREATE TABLE stok_opname (
     id_opname     BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     tanggal       DATE   NOT NULL DEFAULT CURRENT_DATE,
     id_petugas    BIGINT NOT NULL REFERENCES pengguna(id_pengguna),
-    id_penyetuju  BIGINT REFERENCES pengguna(id_pengguna)       -- kosong sampai disetujui penerus usaha
+    id_penyetuju  BIGINT REFERENCES pengguna(id_pengguna)       -- kosong sampai disetujui pemilik
 );
 
 CREATE TABLE detail_opname (
@@ -413,8 +413,7 @@ GROUP BY b.id_barang;
 
 INSERT INTO peran (nama_peran) VALUES
     ('pemilik'),
-    ('kasir'),
-    ('penerus_usaha');
+    ('kasir');
 
 INSERT INTO lini_usaha (nama_lini) VALUES
     ('Kelontong'),
@@ -424,7 +423,7 @@ INSERT INTO lini_usaha (nama_lini) VALUES
     ('Pasca Panen');
 
 -- Akun awal TIDAK dibuat di sini karena password_hash harus dihasilkan aplikasi
--- (argon2/bcrypt). Buat lewat skrip seed aplikasi: 1 pemilik, 1 penerus_usaha, 1 kasir.
+-- (argon2/bcrypt). Buat lewat skrip seed aplikasi: 1 pemilik, 1 kasir.
 
 COMMIT;
 
@@ -433,6 +432,6 @@ COMMIT;
 -- =============================================================================
 --  SELECT count(*) FROM information_schema.tables
 --   WHERE table_schema = 'public' AND table_type = 'BASE TABLE';   -- harus 23
---  SELECT * FROM peran;        -- 3 baris
+--  SELECT * FROM peran;        -- 2 baris
 --  SELECT * FROM lini_usaha;   -- 5 baris
 -- =============================================================================

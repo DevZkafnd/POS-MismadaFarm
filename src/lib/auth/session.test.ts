@@ -13,16 +13,16 @@ describe("token sesi (HMAC)", () => {
   it("bolak-balik: token yang dibuat bisa dibaca kembali", () => {
     const sesi = sesiBaru({
       idPengguna: 7,
-      nama: "Penerus Usaha",
-      username: "penerus",
-      peran: PERAN.PENERUS_USAHA,
+      nama: "Pemilik Toko",
+      username: "pemilik",
+      peran: PERAN.PEMILIK,
     });
     const token = buatTokenSesi(sesi);
     const dibaca = bacaTokenSesi(token);
 
     expect(dibaca).not.toBeNull();
     expect(dibaca?.idPengguna).toBe(7);
-    expect(dibaca?.peran).toBe(PERAN.PENERUS_USAHA);
+    expect(dibaca?.peran).toBe(PERAN.PEMILIK);
   });
 
   it("menolak token yang diubah (tanda tangan tidak cocok)", () => {

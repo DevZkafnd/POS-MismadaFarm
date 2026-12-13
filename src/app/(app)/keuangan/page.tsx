@@ -7,7 +7,7 @@ import { SUMBER_DAYA } from "@/lib/auth/izin";
 
 /**
  * Halaman Keuangan (F14 pengeluaran + F18 hutang pemasok).
- * Hanya pemilik / penerus usaha yang boleh membuka (Tabel 4.10).
+ * Hanya Pemilik yang boleh membuka (Tabel 4.10).
  */
 
 type Lini = { idLini: number; namaLini: string };

@@ -9,8 +9,7 @@ import { butuhDb, responsGalat } from "@/lib/http";
  * GET /api/transaksi — daftar penjualan terbaru (F03 / FR-03, BR-13).
  *
  * Transaksi yang sudah dibatalkan tetap tampil (tidak pernah dihapus) beserta
- * status dan alasannya. Pemilik berhak "lihat" penjualan; Kasir & Penerus Usaha
- * berhak penuh.
+ * status dan alasannya. Pemilik & Kasir berhak penuh.
  */
 export async function GET() {
   await connection();

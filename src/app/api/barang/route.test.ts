@@ -62,7 +62,7 @@ describe("POST /api/barang — hak akses (regresi Y1)", () => {
     expect(rbac.butuhSesi).not.toHaveBeenCalled();
   });
 
-  it("menolak kasir/penerus usaha dengan HTTP 403", async () => {
+  it("menolak kasir dengan HTTP 403", async () => {
     rbac.requireIzin.mockRejectedValue(new GalatHttp(403, "akses_ditolak", "ditolak"));
     const res = await POST(reqKosong);
     expect(res.status).toBe(403);

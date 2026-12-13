@@ -2,7 +2,7 @@
  * CAPST-43 — Skrip impor data master (F02 / FR-02).
  *
  * Membaca berkas CSV → tabel `barang` + `stok_batch` awal + `riwayat_harga` awal,
- * sekaligus membuat 3 akun uji (satu per peran).
+ * sekaligus membuat 2 akun uji (pemilik & kasir).
  *
  * Pakai:
  *   npm run seed                              # impor data/barang.csv
@@ -29,10 +29,9 @@ import { cariBarcodeDuplikat, validasiBarisBarang, type BarangImpor } from "@/li
 
 const DAFTAR_LINI = ["Kelontong", "Pupuk Subsidi", "Kerupuk Kulit", "Sewa Traktor", "Pasca Panen"];
 
-/** Akun uji, satu per peran. PIN default 123456 (prototipe). */
+/** Akun uji (2 peran: Pemilik & Kasir). PIN default 123456 (prototipe). */
 const AKUN_UJI: { username: string; nama: string; peran: NamaPeran; pin: string }[] = [
   { username: "pemilik", nama: "Pemilik Toko", peran: PERAN.PEMILIK, pin: "123456" },
-  { username: "penerus", nama: "Penerus Usaha", peran: PERAN.PENERUS_USAHA, pin: "123456" },
   { username: "kasir", nama: "Kasir Toko", peran: PERAN.KASIR, pin: "123456" },
 ];
 

@@ -9,7 +9,7 @@ import { SUMBER_DAYA } from "@/lib/auth/izin";
  * Riwayat Transaksi (F03 / FR-03, BR-13 / FR-17).
  *
  * Menampilkan daftar penjualan. Transaksi tidak pernah dihapus; bila perlu,
- * Penerus Usaha dapat membatalkannya dengan alasan (status menjadi "dibatalkan").
+ * Pemilik dapat membatalkannya dengan alasan (status menjadi "dibatalkan").
  */
 
 type Transaksi = {
@@ -84,7 +84,7 @@ export default function HalamanTransaksi() {
           Riwayat Transaksi
         </h1>
         <p className="text-sm text-zinc-500">
-          Transaksi tidak bisa dihapus. Bila ada kekeliruan, Penerus Usaha dapat membatalkan dengan
+          Transaksi tidak bisa dihapus. Bila ada kekeliruan, Pemilik dapat membatalkan dengan
           alasan.
         </p>
       </div>

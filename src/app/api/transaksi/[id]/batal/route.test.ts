@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 /**
  * Gerbang hak akses endpoint pembatalan transaksi (BR-13 / FR-17).
  * Endpoint WAJIB memanggil `requireIzin(PEMBATALAN, "ubah")` sehingga hanya
- * Penerus Usaha yang lolos; Pemilik & Kasir ditolak 403 (Tabel 4.10).
+ * Pemilik yang lolos; Kasir ditolak 403.
  */
 
 const rbac = vi.hoisted(() => ({ requireIzin: vi.fn() }));
@@ -49,7 +49,7 @@ describe("POST /api/transaksi/:id/batal — hak akses", () => {
   });
 
   it("meminta izin PEMBATALAN tingkat 'ubah'", async () => {
-    rbac.requireIzin.mockResolvedValue({ idPengguna: 1, peran: "penerus_usaha" });
+    rbac.requireIzin.mockResolvedValue({ idPengguna: 1, peran: "pemilik" });
     const res = await POST(req, ctx);
     expect(rbac.requireIzin).toHaveBeenCalledWith(SUMBER_DAYA.PEMBATALAN, "ubah");
     // Lolos gerbang izin → lanjut ke lapisan DB (dipalsukan) → bukan 403.

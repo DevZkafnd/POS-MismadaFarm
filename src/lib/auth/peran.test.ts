@@ -2,12 +2,8 @@ import { describe, expect, it } from "vitest";
 import { LABEL_PERAN, PERAN, SEMUA_PERAN, peranValid } from "./peran";
 
 describe("matriks peran", () => {
-  it("memiliki tiga peran yang dikenali", () => {
-    expect(SEMUA_PERAN).toEqual([
-      PERAN.PEMILIK,
-      PERAN.KASIR,
-      PERAN.PENERUS_USAHA,
-    ]);
+  it("memiliki dua peran yang dikenali", () => {
+    expect(SEMUA_PERAN).toEqual([PERAN.PEMILIK, PERAN.KASIR]);
   });
 
   it("menolak nama peran yang tidak terdaftar", () => {
