@@ -13,7 +13,6 @@ import { JALUR_INPUT, type JalurInput } from "@/lib/validasi/penjualan";
 type Barang = BarangRingkas & {
   kodeBarcode: string | null;
   stokMinimum: number;
-  favorit: boolean;
   stokTotal: number;
 };
 
@@ -41,13 +40,13 @@ const rupiah = new Intl.NumberFormat("id-ID", {
 
 const LABEL_JALUR: Record<JalurInput, string> = {
   scan: "Pindai Barcode",
-  favorit: "Favorit",
+  katalog: "Katalog",
   manual: "Harga Manual",
 };
 
 const IKON_JALUR: Record<JalurInput, NamaIkon> = {
   scan: "pindai",
-  favorit: "centang",
+  katalog: "barang",
   manual: "tambah",
 };
 
@@ -171,7 +170,7 @@ export default function HalamanJual() {
       )}
 
       {jalur === "scan" && <JalurScan onTambah={tambahBarang} setGalat={setGalat} />}
-      {jalur === "favorit" && <JalurFavorit onTambah={tambahBarang} setGalat={setGalat} />}
+      {jalur === "katalog" && <JalurKatalog onTambah={tambahBarang} setGalat={setGalat} />}
       {jalur === "manual" && <JalurManual onTambah={tambahItem} />}
 
       <Keranjang
@@ -263,7 +262,7 @@ function JalurScan({
 
       {pesanScan && <p className="text-sm text-zinc-600">{pesanScan}</p>}
       <p className="text-xs text-zinc-500">
-        Barcode tak dikenal? Pakai tab Harga Manual atau Favorit.
+        Barcode tak dikenal? Pakai tab Katalog atau Harga Manual.
       </p>
 
       {bukaKamera && (
@@ -281,10 +280,10 @@ function JalurScan({
 }
 
 // ---------------------------------------------------------------------------
-// Jalur 2: Favorit
+// Jalur 2: Katalog — lihat semua barang seperti katalog, ketuk untuk masuk keranjang
 // ---------------------------------------------------------------------------
 
-function JalurFavorit({
+function JalurKatalog({
   onTambah,
   setGalat,
 }: {
@@ -293,48 +292,75 @@ function JalurFavorit({
 }) {
   const [daftar, setDaftar] = useState<Barang[]>([]);
   const [memuat, setMemuat] = useState(true);
+  const [q, setQ] = useState("");
 
   useEffect(() => {
-    fetch("/api/barang?favorit=1&limit=100")
-      .then(async (res) => {
+    let batal = false;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/barang?q=${encodeURIComponent(q.trim())}&limit=100`);
         if (!res.ok) throw new Error();
         const data = (await res.json()) as { barang: Barang[] };
-        setDaftar(data.barang);
-      })
-      .catch(() => setGalat("Gagal memuat barang favorit."))
-      .finally(() => setMemuat(false));
-  }, [setGalat]);
-
-  if (memuat) return <p className="text-sm text-zinc-500">Memuat favorit…</p>;
+        if (!batal) setDaftar(data.barang);
+      } catch {
+        if (!batal) setGalat("Gagal memuat katalog barang.");
+      } finally {
+        if (!batal) setMemuat(false);
+      }
+    }, 300);
+    return () => {
+      batal = true;
+      clearTimeout(timer);
+    };
+  }, [q, setGalat]);
 
   return (
-    <section className="flex flex-col gap-2">
-      {daftar.length === 0 && (
+    <section className="flex flex-col gap-3">
+      <div className="relative">
+        <Ikon
+          nama="cari"
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500"
+        />
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Cari barang di katalog…"
+          className="min-h-11 w-full rounded-lg border border-zinc-300 bg-white pl-10 pr-4 text-zinc-900"
+        />
+      </div>
+
+      {memuat && <p className="text-sm text-zinc-500">Memuat katalog…</p>}
+
+      {!memuat && daftar.length === 0 && (
         <p className="rounded-xl border border-zinc-200 bg-white p-5 text-sm text-zinc-500 shadow-sm">
-          Belum ada barang favorit. Tandai favorit dari data master.
+          Tidak ada barang. Tambah barang dulu di menu Cek Stok &amp; Barang.
         </p>
       )}
-      {daftar.map((b) => (
-        <button
-          key={b.idBarang}
-          type="button"
-          onClick={() => onTambah(b, "favorit")}
-          className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-left shadow-sm transition-colors hover:border-emerald-500 hover:bg-emerald-50"
-        >
-          <span className="flex min-w-0 items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-700">
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {daftar.map((b) => (
+          <button
+            key={b.idBarang}
+            type="button"
+            onClick={() => onTambah(b, "katalog")}
+            className="flex min-h-[112px] flex-col items-start gap-2 rounded-xl border border-zinc-200 bg-white p-3 text-left shadow-sm transition-colors hover:border-emerald-500 hover:bg-emerald-50"
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-700">
               <Ikon nama="barang" className="h-5 w-5" />
             </span>
             <span className="min-w-0">
-              <span className="block truncate font-medium">{b.namaBarang}</span>
-              <span className="text-xs text-zinc-500">
+              <span className="block truncate text-sm font-medium">{b.namaBarang}</span>
+              <span className="block truncate text-xs text-zinc-500">
                 {b.namaLini} · stok {b.tipe === "jasa" ? "—" : `${b.stokTotal} ${b.satuan}`}
               </span>
             </span>
-          </span>
-          <span className="shrink-0 font-semibold">{rupiah.format(b.hargaJualAktif)}</span>
-        </button>
-      ))}
+            <span className="mt-auto text-sm font-semibold text-emerald-800">
+              {rupiah.format(b.hargaJualAktif)}
+            </span>
+          </button>
+        ))}
+      </div>
     </section>
   );
 }
@@ -499,7 +525,7 @@ function Keranjang({
         {keranjang.length === 0 ? (
           <p className="rounded-xl border border-zinc-200 bg-white p-5 text-sm text-zinc-500 shadow-sm">
             Belum ada item. Pindai barcode lewat tab <span className="font-medium">Pindai Barcode</span>,
-            atau pilih tab <span className="font-medium">Favorit</span> /{" "}
+            atau pilih tab <span className="font-medium">Katalog</span> /{" "}
             <span className="font-medium">Harga Manual</span> di atas.
           </p>
         ) : (

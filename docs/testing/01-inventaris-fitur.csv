@@ -1,9 +1,9 @@
 id,nama_fitur,lokasi,peran_yang_boleh_mengakses,terkait_FR_UC_TC,status
 H-01,Login pilih akun + PIN,/login (src/app/login/page.tsx),publik (belum masuk),F01 / FR-01 / UC01 / TC-01,initi
 H-02,Dasbor menu cepat per peran,/dashboard (src/app/(app)/dashboard/page.tsx),semua peran,F12 (dasbor),initi
-H-03,Jual 3 jalur (barcode/favorit/harga manual),/jual (src/app/(app)/jual/page.tsx),semua peran,F03 / FR-03 / TC-04,initi
+H-03,Jual 3 jalur (barcode/katalog/harga manual),/jual (src/app/(app)/jual/page.tsx),semua peran,F03 / FR-03 / TC-04,initi
 H-04,Kasbon + catat pelunasan,/kasbon (src/app/(app)/kasbon/page.tsx),semua peran,F09 / FR-07 / TC-11 / TC-13,initi
-H-05,Data barang: cari + tambah + ubah harga,/barang (src/app/(app)/barang/page.tsx),lihat: semua; tambah: pemilik+penerus; ubah harga: penerus,F02 / FR-02 / F05 / FR-04 / TC-02 / TC-03 / TC-08,initi
+H-05,Data barang: cari + tambah/ubah + ubah harga,/barang (src/app/(app)/barang/page.tsx),lihat: semua; tambah/ubah master & harga: pemilik (penerus hanya memantau),F02 / FR-02 / F05 / FR-04 / TC-02 / TC-03 / TC-08,initi
 H-06,Penerimaan barang (tunai/kredit/titipan),/penerimaan (src/app/(app)/penerimaan/page.tsx),pemilik + penerus_usaha,F06 / FR-06 / TC-10,initi
 H-07,Stok opname + setujui selisih,/opname (src/app/(app)/opname/page.tsx),pemilik + penerus_usaha (setujui: penerus),F16 / FR-11 / BR-08 / TC-17,lanjutan
 H-08,Retur pelanggan + retur pemasok,/retur (src/app/(app)/retur/page.tsx),semua (retur pemasok: bukan kasir),F15 / FR-09 / BR-06 / TC-15,lanjutan
@@ -19,13 +19,13 @@ A-02,Logout,POST /api/auth/logout,sesi aktif,F01 / FR-01,initi
 A-03,Sesi aktif (me),GET /api/auth/me,sesi aktif,F01 / FR-01,initi
 A-04,Daftar akun untuk layar login,GET /api/auth/akun,publik,F01 / FR-01,initi
 A-05,Cek kesehatan DB,GET /api/health,publik,NFR-07 (infrastruktur),tidak terpetakan
-A-06,Cari barang (GET) / tambah barang (POST),GET+POST /api/barang,GET: semua login; POST: SEHARUSNYA pemilik+penerus (implementasi: semua login),F02 / FR-02,initi
-A-07,Ubah harga + riwayat harga,PATCH /api/barang/[id]/harga,penerus_usaha,F05 / FR-04 / BR-01 / TC-08,initi
+A-06,Cari barang (GET) / tambah barang (POST),GET+POST /api/barang,GET: semua login; POST: pemilik (penerus hanya memantau),F02 / FR-02,initi
+A-07,Ubah harga + riwayat harga,PATCH /api/barang/[id]/harga,pemilik,F05 / FR-04 / BR-01 / TC-08,initi
 A-08,Catat penjualan (tunai/kasbon) + potong stok FEFO,POST /api/penjualan,semua peran,F03 / FR-03 + F04 / FR-05 / BR-03 / TC-04 / TC-05 / TC-06 / TC-07,initi
 A-09,Daftar pelanggan (GET) + tambah pelanggan (POST),GET+POST /api/pelanggan,semua peran,F09 / FR-07 (penunjang kasbon),initi
 A-10,Daftar piutang (GET) + catat pelunasan (POST),GET+POST /api/kasbon,semua peran,F09 / FR-07 / TC-11 / TC-13,initi
 A-11,Daftar pemasok (GET) + tambah pemasok (POST),GET+POST /api/pemasok,GET: semua login; POST: pemilik+penerus,F06 / FR-06,lanjutan
-A-12,Catat penerimaan barang,POST /api/penerimaan,pemilik + penerus_usaha,F06 / FR-06 / TC-10,initi
+A-12,Daftar (GET) + catat (POST) penerimaan barang,GET+POST /api/penerimaan,GET: pemilik (lihat)+kasir+penerus; POST: kasir+penerus,F06 / FR-06 / TC-10,initi
 A-13,Daftar + catat opname,GET+POST /api/opname,pemilik + penerus_usaha,F16 / FR-11 / BR-08,lanjutan
 A-14,Setujui opname (terapkan selisih ke stok),POST /api/opname/[id]/setujui,penerus_usaha,F16 / FR-11 / BR-08 / TC-17,lanjutan
 A-15,Daftar retur (GET) + catat retur (POST),GET+POST /api/retur,semua peran (retur pemasok dicek manual: bukan kasir),F15 / FR-09 / BR-06 / TC-15,lanjutan
@@ -47,8 +47,8 @@ U-01,Tombol utama navigasi sidebar/drawer (14 menu),src/app/(app)/layout.tsx,sem
 U-02,Tombol keluar (sidebar + topbar),src/app/(app)/layout.tsx,semua peran,F01 / FR-01,initi
 U-03,Kartu menu cepat dasbor (10 kartu),src/app/(app)/dashboard/page.tsx,semua peran (difilter),F12 (dasbor) / Fase 3,initi
 U-04,Dialog bayar tunai/kasbon + struk,/jual,semua peran,F03 / FR-03 / BR-05,initi
-U-05,Tombol tambah barang (modal),/barang,pemilik + penerus (UI),F02 / FR-02,initi
-U-06,Tombol ubah harga (modal),/barang?ubah=1,penerus_usaha (UI),F05 / FR-04 / BR-01,initi
+U-05,Tombol tambah barang (modal),/barang,pemilik (UI),F02 / FR-02,initi
+U-06,Tombol ubah barang & ubah harga (modal),/barang?ubah=1,pemilik (UI),F05 / FR-04 / BR-01,initi
 U-07,Tombol setujui opname (baris riwayat),/opname,penerus_usaha,F16 / FR-11 / BR-08,lanjutan
 U-08,Tombol simpan kunci rekap (wajib keterangan bila selisih),/rekap,semua peran,F11 / FR-13 / BR-09,initi
 U-09,Tombol ekspor PDF/Excel/CSV,/laporan,pemilik + penerus_usaha,F13 / FR-15 / TC-21,initi

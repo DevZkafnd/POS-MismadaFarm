@@ -51,8 +51,8 @@ Hak akses kini diatur oleh **satu peta izin terpusat** ([izin.ts](file:///d:/pro
 | Riwayat Transaksi (`/transaksi`) | L | L | V |
 | – Batalkan transaksi (BR-13) | – | – | V |
 | Cek Stok & Barang (`/barang`) | V | V | V |
-| – Tambah master barang | – | – | V |
-| – Ubah harga barang | – | – | V |
+| – Tambah/ubah master barang & barcode | V | – | L |
+| – Ubah harga barang | V | – | L |
 | Kasbon & pelunasan (`/kasbon`) | L | V | V |
 | Retur pelanggan (`/retur`) | L | V | V |
 | Retur ke pemasok (`/retur`, jenis Pemasok) | L | – | V |
@@ -80,29 +80,29 @@ Seluruh butir yang dahulu berbeda **sudah disamakan** dengan Tabel 4.10 lewat pe
 | Titip jual | Kasir = V | **Kasir = V** |
 | Pengeluaran | Kasir = V | **Kasir = V** (tab Pengeluaran di `/keuangan` tampil; tab Hutang Pemasok disembunyikan) |
 | Riwayat aktivitas | Penerus = L | **Penerus tidak boleh** — sesuai keputusan: hanya Pemilik (V) |
-| Tambah/ubah master barang (Pemilik) | – | **Pemilik tidak boleh** (tombol Tambah Barang & Ubah Harga disembunyikan; server menolak 403) |
-| Ubah harga barang | Penerus = V | **Hanya Penerus = V** |
+| Tambah/ubah master barang | Pemilik = V | **Pemilik = V** (tombol Tambah/Ubah Barang tampil; barcode & data barang dikelola Pemilik) |
+| Ubah harga barang | Pemilik = V | **Pemilik = V** (Penerus Usaha hanya memantau; Kasir ditolak 403) |
 | Stok opname & persetujuannya | Penerus = V | **Hanya Penerus = V** (Pemilik tidak boleh membuka) |
 | Pembatalan transaksi | Penerus = V | **Sudah ada** (`/transaksi`, hanya Penerus) |
 | Kelola pengguna & hak akses | Pemilik = V | **Sudah ada** (`/pengguna`, hanya Pemilik) |
 | Sifat "L (hanya melihat)" | Dipakai di banyak sel | **Sudah dibedakan**: peran "lihat" hanya membaca; tombol aksi disembunyikan, dan server menolak aksi "ubah" dengan 403 |
 
-> **Catatan pembeda peran (sesuai proposal):** Kasir fokus **pencatatan harian** (V) tanpa hak master, harga, opname, pembatalan, laporan, ekspor, riwayat, dan kelola pengguna. Pemilik berperan **pengawas**: "lihat" pada aktivitas operasional, penuh pada dasbor/laporan/ekspor/kelola pengguna/riwayat aktivitas, tetapi **tidak** menambah/mengubah master & harga, opname, atau pembatalan. Penerus Usaha memegang **operasional terluas** (V), kecuali kelola pengguna & riwayat aktivitas.
+> **Catatan pembeda peran (sesuai proposal):** Kasir fokus **pencatatan harian** (V) tanpa hak master, harga, opname, pembatalan, laporan, ekspor, riwayat, dan kelola pengguna. **Pemilik** berperan **pengawas sekaligus pengelola data barang**: "lihat" pada aktivitas operasional, penuh (V) pada dasbor/laporan/ekspor/kelola pengguna/riwayat aktivitas **serta master barang & harga**, tetapi tetap **tidak** boleh opname dan pembatalan. Penerus Usaha memegang **operasional terluas** (V), kecuali kelola pengguna, riwayat aktivitas, dan master/harga (kini hanya memantau).
 
 ### 2.2 Bukti uji hak akses (hasil nyata, 2026-12-13)
 
-Hak akses diuji otomatis **dua lapisan** (server & UI) dengan **satu peta izin yang sama**. Hasil: **23 berkas uji, 307 tes LULUS**, dan **`npm run build` sukses (exit 0, 46 rute)**. Rincian penegakan server ([rbac.test.ts](file:///d:/projekan/POS%20mismada%20farm/src/lib/auth/rbac.test.ts)) menghitung **setiap sumber daya × peran × tingkat** (22 sumber daya × 3 peran × 2 tingkat = 132 kombinasi) — tiap sel yang diizinkan harus **berhasil** dan tiap sel terlarang harus **ditolak (403)**:
+Hak akses diuji otomatis **dua lapisan** (server & UI) dengan **satu peta izin yang sama**. Hasil: **23 berkas uji, 307 tes LULUS**, dan **`npm run build` sukses (exit 0, 48 rute)**. Rincian penegakan server ([rbac.test.ts](file:///d:/projekan/POS%20mismada%20farm/src/lib/auth/rbac.test.ts)) menghitung **setiap sumber daya × peran × tingkat** (22 sumber daya × 3 peran × 2 tingkat = 132 kombinasi) — tiap sel yang diizinkan harus **berhasil** dan tiap sel terlarang harus **ditolak (403)**:
 
 | Peran | Akses "lihat" diizinkan | Akses "lihat" ditolak | Akses "ubah" diizinkan | Akses "ubah" ditolak |
 |---|:--:|:--:|:--:|:--:|
-| **Pemilik** | 17 | 5 | 6 | 16 |
+| **Pemilik** | 19 | 3 | 8 | 14 |
 | **Kasir** | 11 | 11 | 9 | 13 |
-| **Penerus Usaha** | 20 | 2 | 18 | 4 |
+| **Penerus Usaha** | 20 | 2 | 16 | 6 |
 
 Tambahan bukti:
 
 - **Tanpa sesi → 401** (`belum_masuk`) untuk semua endpoint.
-- **Uji langsung ke endpoint** (Route Handler): `POST /api/barang` (master barang), `POST /api/retur`, `POST /api/transaksi/[id]/batal` (pembatalan), `GET/POST /api/pengguna`, `PATCH /api/pengguna/[id]` — semua menolak Kasir/Pemilik dengan **403** dan mengizinkan Penerus/Pemilik sesuai matriks.
+- **Uji langsung ke endpoint** (Route Handler): `POST /api/barang` (master barang, hanya Pemilik), `POST /api/retur`, `POST /api/transaksi/[id]/batal` (pembatalan), `GET/POST /api/pengguna`, `PATCH /api/pengguna/[id]` — menolak peran tanpa hak dengan **403** dan mengizinkan peran berhak sesuai matriks.
 - **Uji UI** ([navigasi.test.ts](file:///d:/projekan/POS%20mismada%20farm/src/lib/navigasi.test.ts)): daftar menu per peran sama dengan matriks di atas (Pemilik **13 menu**, Kasir **11 menu**, Penerus Usaha **13 menu** tanpa `/log` & `/pengguna`).
 
 ---
@@ -137,7 +137,7 @@ Menu dikelompokkan mengikuti **5 tahap alur kerja toko**: (1) Belanja & Pengadaa
 - **Cara pakai:**
   1. Pilih cara memasukkan barang (tiga tab):
      - **Pindai Barcode** → tekan **Buka Kamera**, arahkan ke barcode; atau ketik/tempel kode lalu **Cari**.
-     - **Favorit** → pilih dari daftar barang favorit (sekali ketuk).
+     - **Katalog** → telusuri/ketik nama produk, lalu ketuk kartu produk untuk masuk keranjang (tanpa perlu barcode).
      - **Harga Manual** → isi **Nama item**, pilih **Lini usaha**, isi **Harga (Rp)** dan **Jumlah**, lalu **Tambah ke Keranjang** (harga ini hanya untuk transaksi ini, **tidak mengubah** harga master).
   2. Di **Keranjang**: atur jumlah dengan **− / +**, ubah harga (khusus item manual), atau **Hapus**.
   3. Tekan **Bayar**.
@@ -147,13 +147,13 @@ Menu dikelompokkan mengikuti **5 tahap alur kerja toko**: (1) Belanja & Pengadaa
   5. Muncul **struk**. Tekan **Transaksi Baru** untuk transaksi berikutnya.
 - **Catatan:** jika jumlah melebihi stok tercatat, muncul peringatan dan tombol **Ya, lanjutkan walau stok kurang**. Bila tidak ada sinyal, transaksi disimpan di HP (**Tersimpan di HP**) dan terkirim otomatis saat kembali online.
 
-### 4.3 Cek Stok & Barang (`/barang`) — semua peran (aksi tulis khusus Penerus Usaha)
+### 4.3 Cek Stok & Barang (`/barang`) — semua peran (tambah/ubah master & harga khusus Pemilik)
 
-- **Tujuan:** mencari barang, melihat **stok** dan **harga**; menambah barang baru; mengubah harga.
+- **Tujuan:** mencari barang, melihat **stok** dan **harga**; menambah barang baru; mengubah barcode/harga.
 - **Cara pakai:** ketik **nama atau barcode** di kolom pencarian → lihat tabel (Nama, Lini, Stok, Harga Jual, Harga Beli).
-  - **Tambah Barang** (hanya **Penerus Usaha**): isi form (scan/isi barcode, nama, lini, tipe, satuan, harga jual/beli, stok minimum/awal, favorit, cepat rusak) → **Simpan**. Tombol ini **tidak tampil** bagi Pemilik dan Kasir.
-  - **Ubah Harga** (hanya **Penerus Usaha**): isi **Harga Jual**/**Harga Beli** → **Simpan**. Perubahan harga dicatat sebagai riwayat baru (BR-01).
-- **Catatan:** Kasir hanya melihat **harga jual**; harga beli disembunyikan oleh server untuk Kasir. Pemilik & Kasir tidak bisa menambah/ubah master maupun harga (server menolak 403).
+  - **Tambah Barang** (hanya **Pemilik**): isi form (scan/isi barcode, nama, lini, tipe, satuan, harga jual/beli, stok minimum, cepat rusak) → **Simpan**. Tambah stok awal lewat menu **Penerimaan Barang**. Tombol ini **tidak tampil** bagi Kasir (dan Penerus Usaha hanya memantau).
+  - **Ubah Barang & Ubah Harga** (hanya **Pemilik**): sunting data/barcode dan isi **Harga Jual**/**Harga Beli** → **Simpan**. Perubahan harga dicatat sebagai riwayat baru (BR-01).
+- **Catatan:** Kasir hanya melihat **harga jual**; harga beli disembunyikan oleh server untuk Kasir. Penerus Usaha hanya memantau; Kasir tidak bisa menambah/ubah master maupun harga (server menolak 403).
 
 ### 4.4 Kasbon (`/kasbon`) — Kasir & Penerus Usaha mencatat; Pemilik melihat
 
@@ -266,7 +266,7 @@ Menu dikelompokkan mengikuti **5 tahap alur kerja toko**: (1) Belanja & Pengadaa
 ### 5.1 Kasir (fokus pencatatan harian)
 
 1. Buka toko: **Dasbor** → bila perlu **Cek Stok**.
-2. Melayani pelanggan: **Jual Barang** (pindai/favorit/manual) → **Bayar**.
+2. Melayani pelanggan: **Jual Barang** (pindai/katalog/manual) → **Bayar**.
 3. Mencatat barang masuk saat ada kiriman (boleh Kasir): **Penerimaan Barang** (tunai/kredit/titipan).
 4. Bila pelanggan berutang: ubah pembayaran ke **Kasbon** (pilih pelanggan + jatuh tempo).
 5. Bila barang dikembalikan pelanggan: catat di **Retur** (jenis Retur Pelanggan).
@@ -281,7 +281,7 @@ Menu dikelompokkan mengikuti **5 tahap alur kerja toko**: (1) Belanja & Pengadaa
 1. Terima barang dari pemasok: **Penerimaan Barang** (tunai/kredit/titipan).
 2. Jaga akurasi stok: **Hitung Stok** lalu **Setujui** penyesuaian.
 3. Jual & layani seperti Kasir (boleh).
-4. Kelola master & harga: **Cek Stok & Barang → Tambah Barang / Ubah Harga**.
+4. Pantau master & harga (hanya melihat): **Cek Stok & Barang**.
 5. Catat biaya & bayar hutang: **Keuangan**.
 6. Betulkan transaksi salah: **Riwayat Transaksi → Batalkan** (wajib alasan; ditolak bila rekap hari itu sudah dikunci).
 7. Lihat hasil: **Laporan** (+ ekspor).
@@ -294,7 +294,8 @@ Menu dikelompokkan mengikuti **5 tahap alur kerja toko**: (1) Belanja & Pengadaa
 2. Periksa jejak aktivitas: **Riwayat Aktivitas**.
 3. Awasi operasional dengan hak **melihat** pada penjualan (**Riwayat Transaksi**), penerimaan, titip jual, kasbon, retur, pengeluaran, dan rekap harian (**tanpa** tombol aksi "ubah").
 4. Kelola akun staf: **Kelola Pengguna** (tambah, ganti peran, nonaktifkan, reset PIN).
-5. **Yang tidak bisa dilakukan Pemilik:** Tambah/ubah master barang, Ubah harga, Hitung Stok, dan **Pembatalan transaksi** (semua ini hanya untuk Penerus Usaha).
+5. Kelola data barang: **Cek Stok & Barang → Tambah Barang / Ubah Barang / Ubah Harga** (atur nama, barcode, satuan, lini, harga jual/beli).
+6. **Yang tidak bisa dilakukan Pemilik:** Hitung Stok dan **Pembatalan transaksi** (keduanya hanya untuk Penerus Usaha).
 
 ---
 
@@ -401,9 +402,9 @@ Bagian ini membuktikan bahwa **setiap fitur sudah diuji** — meniru cara kasir/
 |---|---|---|---|---|
 | QA-08 | Cari barang (100+ item) | 200 & >100 | 200 & >100 | LULUS |
 | QA-09 | Kasir tidak melihat harga beli | 200 & harga beli null | 200 & null | LULUS |
-| QA-10 | Penerus tambah barang baru | 201 | 201 | LULUS |
+| QA-10 | Penerus tambah barang DITOLAK (hanya Pemilik) | 403 | 403 | LULUS |
 | QA-11 | Kasir tambah barang DITOLAK | 403 | 403 | LULUS |
-| QA-12 | Pemilik tambah barang DITOLAK (hanya Penerus) | 403 | 403 | LULUS |
+| QA-12 | Pemilik tambah barang (diizinkan) | 201 | 201 | LULUS |
 | QA-13 | Barcode duplikat ditolak | 409 | 409 | LULUS |
 | QA-14 | Barang tanpa nama ditolak | 400 | 400 | LULUS |
 
@@ -411,8 +412,8 @@ Bagian ini membuktikan bahwa **setiap fitur sudah diuji** — meniru cara kasir/
 
 | ID | Skenario | Hasil diharapkan | Hasil aktual | Status |
 |---|---|---|---|---|
-| QA-15 | Penerus ubah harga | 200 | 200 | LULUS |
-| QA-16 | Pemilik ubah harga DITOLAK | 403 | 403 | LULUS |
+| QA-15 | Penerus ubah harga DITOLAK (hanya Pemilik) | 403 | 403 | LULUS |
+| QA-16 | Pemilik ubah harga (diizinkan) | 200 | 200 | LULUS |
 | QA-17 | Kasir ubah harga DITOLAK | 403 | 403 | LULUS |
 
 **Jual barang (F03 / FR-03 / FR-05)**

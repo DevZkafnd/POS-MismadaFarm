@@ -20,7 +20,6 @@ export async function GET(req: NextRequest) {
     const db = butuhDb();
 
     const q = req.nextUrl.searchParams.get("q")?.trim() ?? "";
-    const hanyaFavorit = req.nextUrl.searchParams.get("favorit") === "1";
     const limitDiminta = Number(req.nextUrl.searchParams.get("limit") ?? 50);
     const limit = Number.isFinite(limitDiminta) ? Math.min(Math.max(limitDiminta, 1), 200) : 50;
 
@@ -38,8 +37,6 @@ export async function GET(req: NextRequest) {
         )
       );
     }
-    // Jalur "Favorit" di layar Jual (F03) memakai penyaring ini.
-    if (hanyaFavorit) syarat.push(eq(barang.favorit, true));
     const kondisi = syarat.length > 0 ? and(...syarat) : undefined;
 
     const daftar = await db
@@ -54,7 +51,6 @@ export async function GET(req: NextRequest) {
         hargaJualAktif: barang.hargaJualAktif,
         hargaBeliTerakhir: barang.hargaBeliTerakhir,
         stokMinimum: barang.stokMinimum,
-        favorit: barang.favorit,
         cepatRusak: barang.cepatRusak,
         stokTotal: sql<number>`coalesce((select sum(sb.jumlah_sisa) from stok_batch sb where sb.id_barang = ${barang.idBarang}), 0)::float`,
       })
@@ -79,7 +75,8 @@ export async function GET(req: NextRequest) {
 
 
 /**
- * POST /api/barang — tambah barang baru (hanya Pemilik & Penerus Usaha).
+ * POST /api/barang — tambah barang baru (hanya Pemilik; pemilik toko yang
+ * mengatur data barang & barcode).
  */
 export async function POST(req: NextRequest) {
   await connection();
@@ -124,7 +121,6 @@ export async function POST(req: NextRequest) {
         hargaJualAktif: data.hargaJualAktif,
         hargaBeliTerakhir: data.hargaBeliTerakhir,
         stokMinimum: String(data.stokMinimum),
-        favorit: data.favorit,
         cepatRusak: data.cepatRusak,
       })
       .returning({

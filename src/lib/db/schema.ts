@@ -87,7 +87,6 @@ export const barang = pgTable(
     hargaJualAktif: bigint("harga_jual_aktif", { mode: "number" }).notNull().default(0),
     hargaBeliTerakhir: bigint("harga_beli_terakhir", { mode: "number" }).notNull().default(0),
     stokMinimum: numeric("stok_minimum", { precision: 12, scale: 3 }).notNull().default("0"),
-    favorit: boolean("favorit").notNull().default(false),
     // Cepat rusak → dipakai FEFO (BR-03).
     cepatRusak: boolean("cepat_rusak").notNull().default(false),
   },
@@ -100,9 +99,6 @@ export const barang = pgTable(
       .on(t.kodeBarcode)
       .where(sql`kode_barcode is not null`),
     index("ix_barang_lini").on(t.idLini),
-    index("ix_barang_favorit")
-      .on(t.favorit)
-      .where(sql`favorit`),
   ],
 );
 
@@ -336,7 +332,7 @@ export const detailPenjualan = pgTable(
     jalurInput: text("jalur_input").notNull(),
   },
   (t) => [
-    check("detail_penjualan_jalur_check", sql`${t.jalurInput} in ('scan','favorit','manual')`),
+    check("detail_penjualan_jalur_check", sql`${t.jalurInput} in ('scan','katalog','manual')`),
     check("detail_penjualan_jumlah_check", sql`${t.jumlah} > 0`),
     check("detail_penjualan_harga_check", sql`${t.hargaSatuan} >= 0`),
     check("detail_penjualan_barang_check", sql`${t.idBarang} is not null or ${t.jalurInput} = 'manual'`),

@@ -18,7 +18,6 @@ type Barang = {
   hargaJualAktif: number;
   hargaBeliTerakhir: number | null;
   stokMinimum: number;
-  favorit: boolean;
   cepatRusak: boolean;
   stokTotal: number;
 };
@@ -319,8 +318,6 @@ function DialogTambahBarang({
   const [hargaJual, setHargaJual] = useState("");
   const [hargaBeli, setHargaBeli] = useState("");
   const [stokMinimum, setStokMinimum] = useState("0");
-  const [stokAwal, setStokAwal] = useState("0");
-  const [favorit, setFavorit] = useState(false);
   const [cepatRusak, setCepatRusak] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
   const [memuat, setMemuat] = useState(false);
@@ -357,7 +354,6 @@ function DialogTambahBarang({
           hargaJualAktif: Number(hargaJual) || 0,
           hargaBeliTerakhir: Number(hargaBeli) || 0,
           stokMinimum: Number(stokMinimum) || 0,
-          favorit,
           cepatRusak,
         }),
       });
@@ -366,27 +362,7 @@ function DialogTambahBarang({
         setGalat(data.pesan ?? "Gagal menambah barang.");
         return;
       }
-      
-      // Jika barang (bukan jasa), tambahkan stok awal
-      if (tipe === "barang" && Number(stokAwal) > 0) {
-        const dataBarang = (await res.json()) as { barang: { idBarang: number } };
-        await fetch("/api/penerimaan", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            idPemasok: null,
-            tanggalPenerimaan: new Date().toISOString().split("T")[0],
-            metode: "tunai",
-            items: [{
-              idBarang: dataBarang.barang.idBarang,
-              jumlah: Number(stokAwal),
-              hargaBeli: Number(hargaBeli) || 0,
-              tanggalKadaluwarsa: null,
-            }],
-          }),
-        });
-      }
-      
+
       onSukses();
     } catch {
       setGalat("Tidak bisa menghubungi server.");
@@ -509,46 +485,24 @@ function DialogTambahBarang({
             </div>
 
             {tipe === "barang" && (
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium text-zinc-700">Stok Minimum</label>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    step="0.1"
-                    value={stokMinimum}
-                    onChange={(e) => setStokMinimum(e.target.value)}
-                    className="mt-1 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-zinc-900"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-zinc-700">Stok Awal</label>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    step="0.1"
-                    value={stokAwal}
-                    onChange={(e) => setStokAwal(e.target.value)}
-                    className="mt-1 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-zinc-900"
-                  />
-                </div>
+              <div>
+                <label className="block text-sm font-medium text-zinc-700">Stok Minimum</label>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step="0.1"
+                  value={stokMinimum}
+                  onChange={(e) => setStokMinimum(e.target.value)}
+                  className="mt-1 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-zinc-900"
+                />
+                <p className="mt-1 text-xs text-zinc-500">
+                  Stok bertambah lewat menu Penerimaan Barang.
+                </p>
               </div>
             )}
 
             <div className="flex gap-4">
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={favorit}
-                  onChange={(e) => setFavorit(e.target.checked)}
-                  className="h-4 w-4 rounded border-zinc-300 text-emerald-600"
-                />
-                <span className="text-sm text-zinc-700">Barang Favorit</span>
-              </label>
-
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"

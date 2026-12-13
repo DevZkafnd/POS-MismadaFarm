@@ -64,7 +64,6 @@ export const skemaBarangBaru = z.object({
   hargaJualAktif: uang,
   hargaBeliTerakhir: uang.default(0),
   stokMinimum: z.number().min(0).default(0),
-  favorit: z.boolean().default(false),
   cepatRusak: z.boolean().default(false),
 });
 
@@ -91,7 +90,6 @@ export type BarangImpor = {
   hargaBeliTerakhir: number;
   stokMinimum: number;
   stokAwal: number;
-  favorit: boolean;
   cepatRusak: boolean;
 };
 
@@ -188,7 +186,6 @@ export function validasiBarisBarang(
       hargaBeliTerakhir: hargaBeliTerakhir as number,
       stokMinimum: stokMinimum as number,
       stokAwal: stokAwal as number,
-      favorit: yaTidak(row.favorit),
       cepatRusak: yaTidak(row.cepat_rusak),
     },
   };
