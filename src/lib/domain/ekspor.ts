@@ -40,11 +40,15 @@ export type DataLaporan = {
     namaBarang: string;
     hargaJual: number;
     hargaBeli: number;
-    marginPersen: number;
+    marginPersen: number | null;
+    /** Ada yang terjual saat harga belinya masih Rp 0 (D-05). */
+    labaBelumAkurat: boolean;
     terjual: number;
     omzet: number;
     labaKotor: number;
   }[];
+  pengeluaranUmum: number;
+  belumAkurat: { jumlahBarang: number; omzetBarang: number; omzetManual: number };
 };
 
 function escapeSel(nilai: string | number | null | undefined): string {
@@ -63,6 +67,23 @@ export function bikinCsv(
 /** Susun seluruh seksi laporan dari data (fungsi murni). */
 export function susunSeksiLaporan(data: DataLaporan): SeksiLaporan[] {
   const periode = `${data.periode.dari ?? "-"} s.d. ${data.periode.sampai ?? "-"}`;
+  const catatan: string[] = [];
+  if (data.pengeluaranUmum > 0) {
+    catatan.push(
+      `Pengeluaran termasuk Rp ${data.pengeluaranUmum} dari lini Umum (tidak masuk tabel per lini).`,
+    );
+  }
+  if (data.belumAkurat.jumlahBarang > 0) {
+    catatan.push(
+      `Laba belum akurat: ${data.belumAkurat.jumlahBarang} barang bertanda * terjual saat harga belinya Rp 0.`,
+    );
+  }
+  if (data.belumAkurat.omzetManual > 0) {
+    catatan.push(
+      `Item Harga Manual (omzet Rp ${data.belumAkurat.omzetManual}) dihitung tanpa harga beli.`,
+    );
+  }
+
   return [
     {
       judul: `Ringkasan (periode ${periode})`,
@@ -89,15 +110,18 @@ export function susunSeksiLaporan(data: DataLaporan): SeksiLaporan[] {
       judul: "Margin per Barang",
       kolom: ["Barang", "Harga Jual", "Harga Beli", "Margin (%)", "Terjual", "Omzet", "Laba Kotor"],
       baris: data.marginBarang.map((b) => [
-        b.namaBarang,
+        b.labaBelumAkurat ? `${b.namaBarang} *` : b.namaBarang,
         b.hargaJual,
         b.hargaBeli,
-        b.marginPersen,
+        b.marginPersen ?? "-",
         b.terjual,
         b.omzet,
         b.labaKotor,
       ]),
     },
+    ...(catatan.length > 0
+      ? [{ judul: "Catatan", kolom: ["Keterangan"], baris: catatan.map((c) => [c]) }]
+      : []),
   ];
 }
 
