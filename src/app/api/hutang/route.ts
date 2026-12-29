@@ -6,6 +6,7 @@ import { hutangPemasok, pembayaranHutang, pemasok } from "@/lib/db/schema";
 import { bacaJson, butuhDb, GalatHttp, responsGalat } from "@/lib/http";
 import { catatAktivitas } from "@/lib/log";
 import { skemaBayarHutang } from "@/lib/validasi/hutang";
+import { tanggalJakarta } from "@/lib/waktu";
 
 /**
  * GET /api/hutang — daftar hutang ke pemasok + total belum lunas (F18 / FR-16).
@@ -53,7 +54,8 @@ export async function POST(req: Request) {
       const [h] = await tx
         .select()
         .from(hutangPemasok)
-        .where(eq(hutangPemasok.idHutang, isi.idHutang));
+        .where(eq(hutangPemasok.idHutang, isi.idHutang))
+        .for("update");
       if (!h) throw new GalatHttp(404, "hutang_tidak_ada", "Hutang tidak ditemukan.");
       if (h.status === "lunas") throw new GalatHttp(400, "sudah_lunas", "Hutang ini sudah lunas.");
       if (isi.jumlah > h.saldo) {
@@ -68,7 +70,7 @@ export async function POST(req: Request) {
       await tx.insert(pembayaranHutang).values({
         idHutang: h.idHutang,
         jumlah: isi.jumlah,
-        tanggal: isi.tanggal ?? undefined,
+        tanggal: isi.tanggal ?? tanggalJakarta(),
         idPencatat: sesi.idPengguna,
       });
 

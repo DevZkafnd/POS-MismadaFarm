@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Ikon from "@/components/Ikon";
 import { izinkan, usePenggunaAktif } from "@/lib/auth/klien";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
+import { ambilJson, kirimJson, pesanGalat } from "@/lib/klienApi";
 
 type StatusKasbon = "belum" | "sebagian" | "lunas";
 
@@ -39,6 +40,7 @@ const WARNA_STATUS: Record<StatusKasbon, string> = {
 export default function HalamanKasbon() {
   const [versi, setVersi] = useState(0);
   const [pilih, setPilih] = useState<Kasbon | null>(null);
+  const [pesan, setPesan] = useState<string | null>(null);
 
   return (
     <div className="flex flex-col gap-4">
@@ -48,12 +50,28 @@ export default function HalamanKasbon() {
           Tekan “Catat Bayar” pada baris kasbon untuk mencatat pelunasan.
         </p>
       </div>
-      <DaftarKasbon key={versi} onPilih={setPilih} />
+      {pesan && (
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800"
+        >
+          <Ikon nama="centang" className="h-4 w-4 shrink-0" />
+          {pesan}
+        </p>
+      )}
+      <DaftarKasbon
+        key={versi}
+        onPilih={(k) => {
+          setPesan(null);
+          setPilih(k);
+        }}
+      />
       {pilih && (
         <DialogBayarKasbon
           kasbon={pilih}
           onTutup={() => setPilih(null)}
-          onSukses={() => {
+          onSukses={(teks) => {
+            setPesan(teks);
             setPilih(null);
             setVersi((v) => v + 1);
           }}
@@ -73,18 +91,14 @@ function DaftarKasbon({ onPilih }: { onPilih: (k: Kasbon) => void }) {
 
   useEffect(() => {
     let batal = false;
-    fetch("/api/kasbon")
-      .then(async (res) => {
-        if (!res.ok) throw new Error();
-        return (await res.json()) as { kasbon: Kasbon[]; totalBelumLunas: number };
-      })
+    ambilJson<{ kasbon: Kasbon[]; totalBelumLunas: number }>("/api/kasbon")
       .then((data) => {
         if (batal) return;
         setDaftar(data.kasbon);
         setTotal(data.totalBelumLunas);
       })
-      .catch(() => {
-        if (!batal) setGalat("Gagal memuat daftar kasbon.");
+      .catch((e: unknown) => {
+        if (!batal) setGalat(pesanGalat(e));
       })
       .finally(() => {
         if (!batal) setMemuat(false);
@@ -159,7 +173,7 @@ function DialogBayarKasbon({
 }: {
   kasbon: Kasbon;
   onTutup: () => void;
-  onSukses: () => void;
+  onSukses: (pesan: string) => void;
 }) {
   const [jumlah, setJumlah] = useState(String(kasbon.saldo));
   const [galat, setGalat] = useState<string | null>(null);
@@ -174,19 +188,16 @@ function DialogBayarKasbon({
     setMemuat(true);
     setGalat(null);
     try {
-      const res = await fetch("/api/kasbon", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idPiutang: kasbon.idPiutang, jumlah: nilai }),
+      const { saldo } = await kirimJson<{ saldo: number }>("/api/kasbon", {
+        idPiutang: kasbon.idPiutang,
+        jumlah: nilai,
       });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { pesan?: string };
-        setGalat(data.pesan ?? "Gagal menyimpan pelunasan.");
-        return;
-      }
-      onSukses();
-    } catch {
-      setGalat("Tidak bisa menghubungi server.");
+      onSukses(
+        `Pembayaran ${kasbon.namaPelanggan} ${rupiah.format(nilai)} tercatat. ` +
+          (saldo > 0 ? `Sisa ${rupiah.format(saldo)}.` : "Kasbon lunas."),
+      );
+    } catch (e) {
+      setGalat(pesanGalat(e));
     } finally {
       setMemuat(false);
     }
@@ -203,8 +214,11 @@ function DialogBayarKasbon({
           {kasbon.namaPelanggan} · sisa {rupiah.format(kasbon.saldo)}
         </p>
 
-        <label className="mt-4 block text-sm font-medium text-zinc-700">Jumlah dibayar (Rp)</label>
+        <label htmlFor="jumlah-bayar" className="mt-4 block text-sm font-medium text-zinc-700">
+          Jumlah dibayar (Rp)
+        </label>
         <input
+          id="jumlah-bayar"
           type="number"
           inputMode="numeric"
           min={0}

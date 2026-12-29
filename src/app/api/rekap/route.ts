@@ -6,6 +6,7 @@ import { requireIzin } from "@/lib/auth/rbac";
 import {
   pembayaranHutang,
   pelunasanPiutang,
+  penerimaanBarang,
   pengeluaran,
   rekapHarian,
   transaksiPenjualan,
@@ -14,16 +15,12 @@ import { bolehKunciRekap, hitungKasSeharusnya, hitungSelisihKas } from "@/lib/do
 import { bacaJson, butuhDb, GalatHttp, responsGalat } from "@/lib/http";
 import { catatAktivitas } from "@/lib/log";
 import { skemaRekap } from "@/lib/validasi/kas";
+import { tanggalJakarta } from "@/lib/waktu";
 
 /**
  * Rekap harian + pembanding kas (F11 / FR-13, BR-09).
  * Kasir mengisi uang fisik; selisih wajib diberi keterangan sebelum dikunci.
  */
-
-function tanggalJakarta(d = new Date()): string {
-  // en-CA menghasilkan format YYYY-MM-DD.
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(d);
-}
 
 /** Hitung komponen kas seharusnya untuk satu tanggal (waktu Jakarta). */
 async function komponenTanggal(db: Db, tanggal: string) {
@@ -53,11 +50,17 @@ async function komponenTanggal(db: Db, tanggal: string) {
     .from(pembayaranHutang)
     .where(eq(pembayaranHutang.tanggal, tanggal));
 
+  // BR-09: barang yang dibayar tunai saat diterima juga pembayaran ke pemasok.
+  const [t] = await db
+    .select({ nilai: sql<number>`coalesce(sum(${penerimaanBarang.total}),0)::float` })
+    .from(penerimaanBarang)
+    .where(and(eq(penerimaanBarang.tanggal, tanggal), eq(penerimaanBarang.jenis, "tunai")));
+
   return {
     penjualanTunai: Number(p?.nilai ?? 0),
     pelunasanPiutang: Number(l?.nilai ?? 0),
     pengeluaranTunai: Number(g?.nilai ?? 0),
-    pembayaranPemasokTunai: Number(h?.nilai ?? 0),
+    pembayaranPemasokTunai: Number(h?.nilai ?? 0) + Number(t?.nilai ?? 0),
   };
 }
 

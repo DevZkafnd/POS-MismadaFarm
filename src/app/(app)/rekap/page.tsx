@@ -38,6 +38,7 @@ const rupiah = new Intl.NumberFormat("id-ID", {
 
 export default function HalamanRekap() {
   const [versi, setVersi] = useState(0);
+  const [pesan, setPesan] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
@@ -49,12 +50,23 @@ export default function HalamanRekap() {
           Tutup toko: catat kas awal, hitung uang fisik, lalu kunci bila sudah cocok.
         </p>
       </div>
-      <FormRekap key={versi} onSukses={() => setVersi((v) => v + 1)} />
+      {pesan && (
+        <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+          {pesan}
+        </p>
+      )}
+      <FormRekap
+        key={versi}
+        onSukses={(teks) => {
+          setPesan(teks);
+          setVersi((v) => v + 1);
+        }}
+      />
     </div>
   );
 }
 
-function FormRekap({ onSukses }: { onSukses: () => void }) {
+function FormRekap({ onSukses }: { onSukses: (pesan: string) => void }) {
   const [memuat, setMemuat] = useState(true);
   const [galat, setGalat] = useState<string | null>(null);
   const { pengguna } = usePenggunaAktif();
@@ -70,7 +82,6 @@ function FormRekap({ onSukses }: { onSukses: () => void }) {
   const [keterangan, setKeterangan] = useState("");
   const [galatForm, setGalatForm] = useState<string | null>(null);
   const [menyimpan, setMenyimpan] = useState(false);
-  const [pesan, setPesan] = useState<string | null>(null);
   const [konfirmasiKunci, setKonfirmasiKunci] = useState(false);
 
   useEffect(() => {
@@ -128,7 +139,6 @@ function FormRekap({ onSukses }: { onSukses: () => void }) {
     setMenyimpan(true);
     setKonfirmasiKunci(false);
     setGalatForm(null);
-    setPesan(null);
     try {
       const res = await fetch("/api/rekap", {
         method: "POST",
@@ -145,8 +155,7 @@ function FormRekap({ onSukses }: { onSukses: () => void }) {
         setGalatForm(data.pesan ?? "Gagal menyimpan rekap.");
         return;
       }
-      setPesan(kunci ? "Rekap tersimpan dan dikunci." : "Rekap tersimpan.");
-      onSukses();
+      onSukses(kunci ? "Rekap tersimpan dan dikunci." : "Rekap tersimpan.");
     } catch {
       setGalatForm("Tidak bisa menghubungi server.");
     } finally {
@@ -162,7 +171,7 @@ function FormRekap({ onSukses }: { onSukses: () => void }) {
         { label: "Penjualan tunai", nilai: komponen.penjualanTunai },
         { label: "Pelunasan kasbon", nilai: komponen.pelunasanPiutang },
         { label: "Pengeluaran tunai", nilai: komponen.pengeluaranTunai, tanda: "kurang" },
-        { label: "Bayar hutang pemasok", nilai: komponen.pembayaranPemasokTunai, tanda: "kurang" },
+        { label: "Bayar tunai ke pemasok", nilai: komponen.pembayaranPemasokTunai, tanda: "kurang" },
       ]
     : [];
 
@@ -253,7 +262,6 @@ function FormRekap({ onSukses }: { onSukses: () => void }) {
         />
 
         {galatForm && <p className="text-sm text-red-700">{galatForm}</p>}
-        {pesan && <p className="text-sm text-emerald-700">{pesan}</p>}
 
         {!terkunci && bolehUbah && (
           <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
