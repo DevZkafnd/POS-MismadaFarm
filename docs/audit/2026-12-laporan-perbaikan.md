@@ -7,7 +7,8 @@ Tanggal: 29 Desember 2026. Kondisi awal: `2026-12-audit-kesesuaian.md`.
 | 1 | Umpan balik kasir: K-01, K-02, T-1 s.d. T-7 | `fix/umpan-balik-desember-2026` | Sudah di `main` (`8fd6a55`) |
 | 2 | Uji aplikasi live: D-01 s.d. D-12 | `fix/uji-live-29-desember-2026` | Di `main` (`66b3647`), sudah dideploy; migrasi sudah dijalankan |
 | 3 | FR-09, FR-16, peringatan harga jual Rp 0 di Penerimaan | `fix/retur-hutang-harga-penerimaan` | Di `main` (`f7ab3bf`), sudah dideploy; tanpa perubahan skema |
-| 4 | Pembatalan sesudah retur | `fix/batal-sesudah-retur` | Digabung ke `main` pada 29 Desember 2026; tanpa perubahan skema |
+| 4 | Pembatalan sesudah retur | `fix/batal-sesudah-retur` | Di `main` (`f864a23`), sudah dideploy; tanpa perubahan skema |
+| 5 | Cek Stok menampilkan semua barang; pesan izin kamera | `fix/daftar-penuh-pesan-kamera` | Digabung ke `main` pada 29 Desember 2026; tanpa perubahan skema. Sesudah ini `main` dibekukan sampai sidang selesai |
 
 Putaran 2 menambah kolom lewat migrasi yang bisa dibatalkan. Keempat trigger tidak disentuh. Semua uji yang mengubah data
 memakai PostgreSQL lokal.
@@ -99,12 +100,14 @@ Matriks final dua peran: semua baris kini cocok di server dan menu (U-32, `navig
 | FR-16 | Notifikasi tidak memuat hutang | Kartu "Hutang Pemasok Jatuh Tempo": tiga hari ke depan dan yang sudah lewat; hanya untuk Pemilik | `ef14be4` | U-63, U-65 | Diperbaiki |
 | D-06 (lanjutan) | Penerimaan diam bila harga jual Rp 0 | Peringatan per barang, tidak menghalangi | `5dee96f` | U-64, U-65 | Diperbaiki |
 | BR-13 (lanjutan) | Pembatalan mengembalikan stok penuh walau sebagian sudah kembali lewat retur: jual 3, retur 1, batal menghasilkan 4 | Yang dikembalikan hanya jumlah terjual dikurangi yang sudah diretur, per baris penjualan, termasuk barang titipan. Transaksi dan barang dikunci agar retur dan pembatalan bersamaan tidak menggandakan stok | `3bc38ef` | U-66 s.d. U-69 | Diperbaiki |
+| Cek Stok | Daftar dibatasi 200 baris | Batas menjadi 1.000, sehingga semua barang tampil; bila kelak lebih, tetap tertulis "Tampil … dari …" | `3fc4fe4` | U-70, U-71 | Diperbaiki |
+| Pesan kamera | Teks masih menyebut "pakai Katalog" | Menjadi "pakai tab Favorit" | `3fc4fe4` | U-36, `pemindai.test.ts` | Diperbaiki |
 
 Pemindai pada Tambah/Ubah Barang memakai komponen kamera yang sama dengan layar Jual (`KameraPemindai`), jadi P5 tidak
 butuh perubahan.
 
 Catatan D-05, D-06, D-11: angka "dari 200 barang" kemungkinan terlalu kecil. Daftar dibatasi 200 baris dan versi lama
-menampilkannya sebagai jumlah total. Kini tertulis "Tampil 200 dari N barang".
+menampilkannya sebagai jumlah total. Sejak putaran 5 semua barang tampil.
 
 Catatan K-02: cara mana yang dipakai kasir saat menemukan stok 0 tidak diketahui pasti. Kedua cara di atas terbukti
 menghasilkan stok 0 pada versi lama. Barang yang **sudah terlanjur** 0 di produksi perlu diisi lewat Hitung Stok atau
@@ -171,9 +174,11 @@ HTTPS produksi: `https` membalas 200 dengan HSTS, `http` dialihkan (308), dan AP
 | U-67 | Sama, untuk barang titipan | Stok kembali 3 | Lulus (kode lama: 4) |
 | U-68 | Semua sudah diretur lalu batal; retur 0,5 pada transaksi dengan dua baris barang sama | Stok kembali 3; stok kembali 5 | Lulus (kode lama: 6 pada kasus pertama) |
 | U-69 | Retur dan dua pembatalan bersamaan | Satu pembatalan berhasil; stok 3 | Lulus (kode lama: 4) |
+| U-70 | Server: daftar berisi 253 barang | Semua terkirim, total 253 | Lulus |
+| U-71 | Layar Cek Stok dengan lebih dari 200 barang | Jumlah baris sama dengan jumlah barang | Lulus |
 
 U-13 (Kasir ditolak mencatat penerimaan) **tidak berlaku lagi** karena T-5. U-15 s.d. U-32, U-43 s.d. U-54, U-61 s.d. U-64, dan U-66 s.d. U-69 juga lulus di
-PostgreSQL 17 sungguhan, bukan hanya PGlite. Bukti layar: `docs/bukti/iterasi-2/` sampai `iterasi-4/`.
+PostgreSQL 17 sungguhan, bukan hanya PGlite. Bukti layar: `docs/bukti/iterasi-2/` sampai `iterasi-5/`.
 
 Migrasi juga dicoba pada salinan basis data lokal berisi 136 barang dan 30 transaksi: coba, simpan, ulang, batal, pasang
 lagi; jumlah data tidak berubah. Kode **lama** (`8fd6a55`) lulus 93 tes integrasinya di atas skema baru, jadi aman
@@ -182,8 +187,8 @@ menjalankan migrasi sebelum deploy.
 Menjalankan ulang:
 
 ```powershell
-npm test                                   # U-15..U-32, U-43..U-54, U-61..U-64, U-66..U-69: tanpa server basis data
-# U-33..U-42, U-55..U-60, U-65: server lokal dengan basis data uji lokal
+npm test                                   # U-15..U-32, U-43..U-54, U-61..U-64, U-66..U-70: tanpa server basis data
+# U-33..U-42, U-55..U-60, U-65, U-71: server lokal dengan basis data uji lokal
 $env:E2E_BASE_URL="http://localhost:3100"; $env:E2E_PIN="<PIN akun uji>"
 npm run test:e2e -- --project=ponsel-360x640
 ```
@@ -192,8 +197,8 @@ npm run test:e2e -- --project=ponsel-360x640
 
 | Perintah | Awal | Sesudah putaran 1 | Sesudah putaran 2 |
 |---|---|---|---|
-| `npm test` | 23 berkas, 239 lulus | 27 berkas, 352 lulus | 365 lulus; putaran 3: 369; **terakhir (putaran 4): 28 berkas, 373 lulus, 0 gagal** |
-| `npm run test:e2e` | Tidak ada | 10 lulus | 16 lulus; **terakhir: 17 lulus, 0 gagal** |
+| `npm test` | 23 berkas, 239 lulus | 27 berkas, 352 lulus | 365 lulus; putaran 3: 369; putaran 4: 373; **terakhir (putaran 5): 28 berkas, 374 lulus, 0 gagal** |
+| `npm run test:e2e` | Tidak ada | 10 lulus | 16 lulus; **terakhir: 18 lulus, 0 gagal** |
 | `npm run build` | Berhasil | Berhasil | Berhasil |
 | `npm audit` | 7 (5 sedang, 2 tinggi) | 0 | 0 |
 | `npx eslint .` | 2 galat | 2 galat | 2 galat yang sama (`pengguna/page.tsx`, `transaksi/page.tsx`), tidak disentuh |
@@ -276,8 +281,8 @@ Naskah Laporan Akhir tidak ada di repositori, jadi nomor di bawah mengikuti brie
 - **Tabel 4.9 (peran dan hak akses):** dua peran, Pemilik memegang wewenang pengelola dan boleh menjual (V); Kasir V untuk penerimaan, titip
   jual, dan pengeluaran. Sebutkan bahwa Pemilik boleh opname dan alasannya.
 - **Tabel 6.7 (umpan balik dan tindak lanjut):** pakai tabel bagian 2. Tulis K-01 "menunggu uji HP" sampai bagian 7 terisi.
-- **Lampiran H:** tambahkan U-15 s.d. U-69 ke Tabel H.4 dan tandai U-13 tidak berlaku. Jumlah tes menjadi 373,
-  ditambah 17 uji layar.
+- **Lampiran H:** tambahkan U-15 s.d. U-71 ke Tabel H.4 dan tandai U-13 tidak berlaku. Jumlah tes menjadi 374,
+  ditambah 18 uji layar.
 - Tiga jalur input: Pindai Barcode, **Favorit**, Harga Manual. Katalog adalah pencarian di dalam Favorit.
 - Bagian yang menyebut `@zxing/browser`: pustaka cadangan menjadi `@zxing/library`.
 - ERD dan kamus data: `barang.favorit`; kolom `aktif` pada barang, pemasok, pelanggan, pengeluaran; lini Umum.

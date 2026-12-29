@@ -133,7 +133,7 @@ export const aturZoom = (track: MediaStreamTrack, zoom: number) => atur(track, {
 
 /** Pesan galat kamera yang selalu menunjuk jalur manual. */
 export function pesanGalatKamera(galat: unknown): string {
-  const manual = "Sementara itu, ketik barcode atau pakai Katalog.";
+  const manual = "Sementara itu, ketik barcode atau pakai tab Favorit.";
   switch ((galat as { name?: string } | null)?.name) {
     case "NotAllowedError":
       return `Izin kamera ditolak. Ketuk ikon gembok di sebelah alamat, izinkan Kamera, lalu tekan Coba Lagi. ${manual}`;

@@ -8,7 +8,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
  */
 const PIN = process.env.E2E_PIN ?? "";
 const URL_UJI = process.env.E2E_BASE_URL ?? "http://localhost:3000";
-const BUKTI = join("docs", "bukti", "iterasi-4");
+const BUKTI = join("docs", "bukti", "iterasi-5");
 const cap = String(Date.now()).slice(-9);
 const FAVORIT = `Beras Favorit ${cap}`;
 const JASA = `Sewa Hari ${cap}`;
@@ -153,6 +153,18 @@ test("U-59 D-08: rekap berselisih tidak bisa dikunci tanpa keterangan", async ()
   await kasir.getByRole("button", { name: "Simpan & Kunci" }).click();
   await expect(kasir.getByText("Ada selisih. Isi keterangannya dulu sebelum dikunci.")).toHaveCount(0);
   // Sengaja berhenti di dialog konfirmasi: rekap terkunci tidak bisa dibuka lagi.
+});
+
+test("U-71 Cek Stok menampilkan semua barang walau lebih dari 200", async () => {
+  const jumlah = async () =>
+    (await (await pemilik.request.get("/api/barang?limit=1")).json()).total as number;
+  for (let ada = await jumlah(), n = 0; ada <= 205; ada++, n++) await barangBaru({ namaBarang: `Isi ${cap}-${n}` });
+  const total = await jumlah();
+  expect(total).toBeGreaterThan(200);
+  await pemilik.goto("/barang");
+  await expect(pemilik.getByText(`${total} barang ditemukan`)).toBeVisible();
+  await expect(pemilik.locator("tbody tr")).toHaveCount(total);
+  await foto(pemilik, "cek-stok-semua-barang");
 });
 
 test("U-65 FR-09/FR-16/D-06: batas retur, hutang jatuh tempo, dan harga jual Rp 0 di layar", async () => {
