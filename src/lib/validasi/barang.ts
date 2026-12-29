@@ -50,7 +50,7 @@ export type TipeItem = (typeof TIPE_ITEM)[number];
 
 const uang = z.number().int("Harga harus bilangan bulat rupiah").min(0, "Harga tidak boleh negatif");
 
-export const skemaBarangBaru = z.object({
+const dataBarang = {
   kodeBarcode: z
     .string()
     .trim()
@@ -59,13 +59,35 @@ export const skemaBarangBaru = z.object({
     .optional(),
   namaBarang: z.string().trim().min(1, "Nama barang wajib diisi"),
   idLini: z.number().int().positive("Lini usaha wajib dipilih"),
-  tipe: z.enum(TIPE_ITEM),
   satuan: z.string().trim().min(1, "Satuan wajib diisi"),
-  hargaJualAktif: uang,
-  hargaBeliTerakhir: uang.default(0),
-  stokMinimum: z.number().min(0).default(0),
+  stokMinimum: z.number().min(0, "Stok minimum tidak boleh negatif").default(0),
   cepatRusak: z.boolean().default(false),
-});
+};
+
+export const skemaBarangBaru = z
+  .object({
+    ...dataBarang,
+    tipe: z.enum(TIPE_ITEM),
+    hargaJualAktif: uang,
+    hargaBeliTerakhir: uang.default(0),
+    /** Jumlah yang sudah ada di warung; menjadi satu baris `stok_batch` (K-02). */
+    stokAwal: z.number().min(0, "Stok awal tidak boleh negatif").default(0),
+    tglKedaluwarsa: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal harus format YYYY-MM-DD")
+      .nullable()
+      .optional(),
+  })
+  .refine((b) => b.tipe === "barang" || b.stokAwal === 0, {
+    message: "Jasa tidak memakai stok",
+    path: ["stokAwal"],
+  });
+
+/**
+ * Ubah data barang. Kolom di luar daftar (mis. stok) ditolak, bukan diabaikan,
+ * supaya tidak ada isian stok yang hilang diam-diam.
+ */
+export const skemaUbahBarang = z.strictObject(dataBarang);
 
 export type MasukanBarangBaru = z.infer<typeof skemaBarangBaru>;
 

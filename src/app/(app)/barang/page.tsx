@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Ikon from "@/components/Ikon";
 import PemindaiBarcode from "@/components/PemindaiBarcode";
-import { izinkan } from "@/lib/auth/klien";
+import { izinkan, usePenggunaAktif } from "@/lib/auth/klien";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
-import { type NamaPeran } from "@/lib/auth/peran";
+import { ambilDenganAsal, ambilJson, kirimJson, pesanGalat } from "@/lib/klienApi";
 
 type Barang = {
   idBarang: number;
@@ -31,38 +33,37 @@ const rupiah = new Intl.NumberFormat("id-ID", {
 });
 
 export default function HalamanBarang() {
-  const [peran, setPeran] = useState<NamaPeran | null>(null);
+  return (
+    <Suspense fallback={<p className="text-sm text-zinc-500">Memuat…</p>}>
+      <LayarBarang />
+    </Suspense>
+  );
+}
+
+function LayarBarang() {
+  const parameter = useSearchParams();
+  const { pengguna } = usePenggunaAktif();
+  const peran = pengguna?.peran;
   const [q, setQ] = useState("");
   const [barang, setBarang] = useState<Barang[]>([]);
   const [memuat, setMemuat] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
-  const [diubah, setDiubah] = useState<Barang | null>(null);
-  const [tambahBaru, setTambahBaru] = useState(false);
-
-  useEffect(() => {
-    fetch("/api/auth/me")
-      .then(async (res) => {
-        if (!res.ok) return;
-        const data = (await res.json()) as { pengguna: { peran: NamaPeran } };
-        setPeran(data.pengguna.peran);
-      })
-      .catch(() => undefined);
-  }, []);
+  const [pesan, setPesan] = useState<string | null>(null);
+  const [dariSalinan, setDariSalinan] = useState(false);
+  const [diubah, setDiubah] = useState<{ barang: Barang; bagian: "data" | "harga" } | null>(null);
+  const [tambahBaru, setTambahBaru] = useState(parameter.get("tambah") === "1");
 
   const cari = useCallback(async (kata: string) => {
     setMemuat(true);
     setGalat(null);
     try {
-      const res = await fetch(`/api/barang?q=${encodeURIComponent(kata)}&limit=100`);
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { pesan?: string };
-        setGalat(data.pesan ?? "Gagal memuat data barang.");
-        return;
-      }
-      const data = (await res.json()) as { barang: Barang[] };
-      setBarang(data.barang);
-    } catch {
-      setGalat("Tidak bisa menghubungi server.");
+      const hasil = await ambilDenganAsal<{ barang: Barang[] }>(
+        `/api/barang?q=${encodeURIComponent(kata)}&limit=200`,
+      );
+      setBarang(hasil.data.barang);
+      setDariSalinan(hasil.dariSalinan);
+    } catch (e) {
+      setGalat(pesanGalat(e));
     } finally {
       setMemuat(false);
     }
@@ -75,10 +76,11 @@ export default function HalamanBarang() {
 
   const bolehUbahHarga = izinkan(peran, SUMBER_DAYA.HARGA_BARANG, "ubah");
   const bolehTambah = izinkan(peran, SUMBER_DAYA.MASTER_BARANG, "ubah");
+  const bolehTerima = izinkan(peran, SUMBER_DAYA.PENERIMAAN, "ubah");
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="flex items-center gap-2 text-xl font-bold">
           <Ikon nama="barang" className="h-6 w-6" />
           Cek Stok &amp; Barang
@@ -87,17 +89,15 @@ export default function HalamanBarang() {
           <button
             type="button"
             onClick={() => setTambahBaru(true)}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
+            className="inline-flex min-h-14 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 text-base font-semibold text-white transition-colors hover:bg-emerald-700"
           >
-            <Ikon nama="tambah" className="h-4 w-4" />
-            Tambah Barang
+            <Ikon nama="tambah" className="h-5 w-5" />
+            Tambah Barang Baru
           </button>
         )}
       </div>
 
-      <p className="text-sm text-zinc-500">
-        Ketik nama atau barcode untuk melihat stok dan harga.
-      </p>
+      <p className="text-sm text-zinc-500">Ketik nama atau barcode untuk melihat stok dan harga.</p>
 
       <input
         type="search"
@@ -111,6 +111,23 @@ export default function HalamanBarang() {
         <p className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
           <Ikon nama="peringatan" className="h-4 w-4 shrink-0" />
           {galat}
+        </p>
+      )}
+
+      {pesan && (
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800"
+        >
+          <Ikon nama="centang" className="h-4 w-4 shrink-0" />
+          {pesan}
+        </p>
+      )}
+
+      {dariSalinan && (
+        <p className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
+          <Ikon nama="peringatan" className="h-4 w-4 shrink-0" />
+          Sinyal lemah: ini data terakhir yang tersimpan di HP. Stok bisa sudah berubah.
         </p>
       )}
 
@@ -147,6 +164,14 @@ export default function HalamanBarang() {
                 <td className="px-3 py-3 text-zinc-600">{b.namaLini}</td>
                 <td className="px-3 py-3">
                   {b.tipe === "jasa" ? "—" : `${b.stokTotal} ${b.satuan}`}
+                  {b.tipe !== "jasa" && b.stokTotal <= 0 && bolehTerima && (
+                    <Link
+                      href={`/penerimaan?cari=${encodeURIComponent(b.namaBarang)}`}
+                      className="flex min-h-11 items-center text-sm font-semibold text-emerald-700 underline"
+                    >
+                      Isi stok
+                    </Link>
+                  )}
                 </td>
                 <td className="px-3 py-3 font-medium">{rupiah.format(b.hargaJualAktif)}</td>
                 <td className="px-3 py-3 text-zinc-600">
@@ -154,21 +179,28 @@ export default function HalamanBarang() {
                 </td>
                 {bolehUbahHarga && (
                   <td className="px-3 py-3">
-                    <button
-                      type="button"
-                      onClick={() => setDiubah(b)}
-                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-100"
-                    >
-                      <Ikon nama="barang" className="h-4 w-4" />
-                      Ubah Harga
-                    </button>
+                    <div className="flex gap-2">
+                      {(["data", "harga"] as const).map((bagian) => (
+                        <button
+                          key={bagian}
+                          type="button"
+                          onClick={() => setDiubah({ barang: b, bagian })}
+                          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-zinc-300 bg-white px-3 text-sm font-semibold whitespace-nowrap text-zinc-700 transition-colors hover:bg-zinc-100"
+                        >
+                          {bagian === "data" ? "Ubah Barang" : "Ubah Harga"}
+                        </button>
+                      ))}
+                    </div>
                   </td>
                 )}
               </tr>
             ))}
             {barang.length === 0 && !memuat && (
               <tr>
-                <td colSpan={bolehUbahHarga ? 6 : 5} className="px-3 py-8 text-center text-zinc-500">
+                <td
+                  colSpan={bolehUbahHarga ? 6 : 5}
+                  className="px-3 py-8 text-center text-zinc-500"
+                >
                   Tidak ada barang.
                 </td>
               </tr>
@@ -177,21 +209,28 @@ export default function HalamanBarang() {
         </table>
       </div>
 
-      {diubah && (
+      {diubah?.bagian === "harga" && (
         <DialogUbahHarga
-          barang={diubah}
+          barang={diubah.barang}
           onTutup={() => setDiubah(null)}
           onSukses={() => {
+            setPesan(`Harga ${diubah.barang.namaBarang} tersimpan.`);
             setDiubah(null);
             void cari(q);
           }}
         />
       )}
 
-      {tambahBaru && (
-        <DialogTambahBarang
-          onTutup={() => setTambahBaru(false)}
-          onSukses={() => {
+      {(diubah?.bagian === "data" || (tambahBaru && bolehTambah)) && (
+        <DialogBarang
+          barang={diubah?.barang ?? null}
+          onTutup={() => {
+            setDiubah(null);
+            setTambahBaru(false);
+          }}
+          onSukses={(teks) => {
+            setPesan(teks);
+            setDiubah(null);
             setTambahBaru(false);
             void cari(q);
           }}
@@ -302,36 +341,39 @@ function DialogUbahHarga({
   );
 }
 
-function DialogTambahBarang({
+/** Form tambah barang baru, atau ubah data barang bila `barang` diisi. */
+function DialogBarang({
+  barang,
   onTutup,
   onSukses,
 }: {
+  barang: Barang | null;
   onTutup: () => void;
-  onSukses: () => void;
+  onSukses: (pesan: string) => void;
 }) {
   const [lini, setLini] = useState<Lini[]>([]);
-  const [kodeBarcode, setKodeBarcode] = useState("");
-  const [namaBarang, setNamaBarang] = useState("");
-  const [idLini, setIdLini] = useState<number | "">("");
-  const [tipe, setTipe] = useState<"barang" | "jasa">("barang");
-  const [satuan, setSatuan] = useState("pcs");
+  const [kodeBarcode, setKodeBarcode] = useState(barang?.kodeBarcode ?? "");
+  const [namaBarang, setNamaBarang] = useState(barang?.namaBarang ?? "");
+  const [idLini, setIdLini] = useState<number | "">(barang?.idLini ?? "");
+  const [tipe, setTipe] = useState<"barang" | "jasa">(barang?.tipe === "jasa" ? "jasa" : "barang");
+  const [satuan, setSatuan] = useState(barang?.satuan ?? "pcs");
   const [hargaJual, setHargaJual] = useState("");
   const [hargaBeli, setHargaBeli] = useState("");
-  const [stokMinimum, setStokMinimum] = useState("0");
-  const [cepatRusak, setCepatRusak] = useState(false);
+  const [stokAwal, setStokAwal] = useState("");
+  const [tglKedaluwarsa, setTglKedaluwarsa] = useState("");
+  const [stokMinimum, setStokMinimum] = useState(String(Number(barang?.stokMinimum ?? 0)));
+  const [cepatRusak, setCepatRusak] = useState(barang?.cepatRusak ?? false);
   const [galat, setGalat] = useState<string | null>(null);
   const [memuat, setMemuat] = useState(false);
   const [bukaScanner, setBukaScanner] = useState(false);
 
   useEffect(() => {
-    fetch("/api/lini")
-      .then(async (res) => {
-        if (!res.ok) throw new Error();
-        const data = (await res.json()) as { lini: Lini[] };
+    ambilJson<{ lini: Lini[] }>("/api/lini")
+      .then((data) => {
         setLini(data.lini);
-        if (data.lini.length > 0) setIdLini(data.lini[0].idLini);
+        setIdLini((lama) => (lama === "" ? (data.lini[0]?.idLini ?? "") : lama));
       })
-      .catch(() => setGalat("Gagal memuat daftar lini usaha."));
+      .catch((e: unknown) => setGalat(pesanGalat(e)));
   }, []);
 
   async function simpan() {
@@ -339,33 +381,42 @@ function DialogTambahBarang({
     if (!idLini) return setGalat("Lini usaha wajib dipilih.");
     if (!satuan.trim()) return setGalat("Satuan wajib diisi.");
 
+    const isiStok = tipe === "barang" ? Number(stokAwal || 0) : 0;
+    if (isiStok > 0 && !barang && !(Number(hargaBeli) > 0)) {
+      return setGalat("Isi harga beli, supaya laba dari stok awal bisa dihitung.");
+    }
+
     setMemuat(true);
     setGalat(null);
+    const data = {
+      kodeBarcode: kodeBarcode.trim() || null,
+      namaBarang: namaBarang.trim(),
+      idLini,
+      satuan: satuan.trim(),
+      stokMinimum: Number(stokMinimum) || 0,
+      cepatRusak,
+    };
     try {
-      const res = await fetch("/api/barang", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          kodeBarcode: kodeBarcode.trim() || null,
-          namaBarang: namaBarang.trim(),
-          idLini,
+      if (barang) {
+        await kirimJson(`/api/barang/${barang.idBarang}`, data, "PATCH");
+        onSukses(`${data.namaBarang} tersimpan.`);
+      } else {
+        const hasil = await kirimJson<{ barang: { stokTotal: number } }>("/api/barang", {
+          ...data,
           tipe,
-          satuan: satuan.trim(),
           hargaJualAktif: Number(hargaJual) || 0,
           hargaBeliTerakhir: Number(hargaBeli) || 0,
-          stokMinimum: Number(stokMinimum) || 0,
-          cepatRusak,
-        }),
-      });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { pesan?: string };
-        setGalat(data.pesan ?? "Gagal menambah barang.");
-        return;
+          stokAwal: isiStok,
+          tglKedaluwarsa: isiStok > 0 && tglKedaluwarsa ? tglKedaluwarsa : null,
+        });
+        onSukses(
+          tipe === "jasa"
+            ? `${data.namaBarang} tersimpan.`
+            : `${data.namaBarang} tersimpan dengan stok ${hasil.barang.stokTotal} ${data.satuan}.`,
+        );
       }
-
-      onSukses();
-    } catch {
-      setGalat("Tidak bisa menghubungi server.");
+    } catch (e) {
+      setGalat(pesanGalat(e));
     } finally {
       setMemuat(false);
     }
@@ -377,14 +428,12 @@ function DialogTambahBarang({
         <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
           <h2 className="flex items-center gap-2 text-lg font-bold">
             <Ikon nama="barang" className="h-5 w-5" />
-            Tambah Barang Baru
+            {barang ? "Ubah Barang" : "Tambah Barang Baru"}
           </h2>
 
           <div className="mt-4 flex flex-col gap-4">
             <div>
-              <label className="block text-sm font-medium text-zinc-700">
-                Barcode (opsional)
-              </label>
+              <label className="block text-sm font-medium text-zinc-700">Barcode (opsional)</label>
               <div className="mt-1 flex gap-2">
                 <input
                   type="text"
@@ -399,11 +448,11 @@ function DialogTambahBarang({
                   className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-emerald-600 bg-emerald-50 px-4 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-100"
                 >
                   <Ikon nama="pindai" className="h-4 w-4" />
-                  Scan
+                  Pindai
                 </button>
               </div>
               <p className="mt-1 text-xs text-zinc-500">
-                Scan barcode untuk mengisi otomatis, atau ketik manual
+                Pindai untuk mengisi otomatis, atau ketik manual
               </p>
             </div>
 
@@ -438,6 +487,7 @@ function DialogTambahBarang({
                 <label className="block text-sm font-medium text-zinc-700">Tipe *</label>
                 <select
                   value={tipe}
+                  disabled={barang !== null}
                   onChange={(e) => setTipe(e.target.value as "barang" | "jasa")}
                   className="mt-1 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-zinc-900"
                 >
@@ -458,36 +508,99 @@ function DialogTambahBarang({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-sm font-medium text-zinc-700">Harga Jual (Rp)</label>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  value={hargaJual}
-                  onChange={(e) => setHargaJual(e.target.value)}
-                  className="mt-1 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-zinc-900"
-                />
-              </div>
+            {!barang && (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-zinc-700">Harga Jual (Rp)</label>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    value={hargaJual}
+                    onChange={(e) => setHargaJual(e.target.value)}
+                    className="mt-1 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-zinc-900"
+                  />
+                </div>
 
-              <div>
-                <label className="block text-sm font-medium text-zinc-700">Harga Beli (Rp)</label>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  value={hargaBeli}
-                  onChange={(e) => setHargaBeli(e.target.value)}
-                  className="mt-1 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-zinc-900"
-                />
+                <div>
+                  <label className="block text-sm font-medium text-zinc-700">Harga Beli (Rp)</label>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    value={hargaBeli}
+                    onChange={(e) => setHargaBeli(e.target.value)}
+                    className="mt-1 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-zinc-900"
+                  />
+                </div>
               </div>
-            </div>
+            )}
+
+            {tipe === "barang" && !barang && (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="stok-awal" className="block text-sm font-medium text-zinc-700">
+                    Stok sekarang di warung
+                  </label>
+                  <input
+                    id="stok-awal"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step="0.001"
+                    value={stokAwal}
+                    onChange={(e) => setStokAwal(e.target.value)}
+                    placeholder="mis. 12"
+                    className="mt-1 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-zinc-900"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="kedaluwarsa" className="block text-sm font-medium text-zinc-700">
+                    Kedaluwarsa (opsional)
+                  </label>
+                  <input
+                    id="kedaluwarsa"
+                    type="date"
+                    value={tglKedaluwarsa}
+                    onChange={(e) => setTglKedaluwarsa(e.target.value)}
+                    className="mt-1 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-zinc-900"
+                  />
+                </div>
+              </div>
+            )}
+
+            {tipe === "barang" && barang && (
+              <div className="rounded-lg bg-zinc-100 px-3 py-2 text-sm text-zinc-700">
+                <p>
+                  Stok sekarang:{" "}
+                  <span className="font-semibold">
+                    {barang.stokTotal} {barang.satuan}
+                  </span>
+                </p>
+                <p>
+                  Barang baru datang? Catat di{" "}
+                  <Link
+                    href={`/penerimaan?cari=${encodeURIComponent(barang.namaBarang)}`}
+                    className="font-semibold text-emerald-700 underline"
+                  >
+                    Penerimaan Barang
+                  </Link>
+                  . Jumlahnya salah? Betulkan di{" "}
+                  <Link href="/opname" className="font-semibold text-emerald-700 underline">
+                    Hitung Stok
+                  </Link>
+                  .
+                </p>
+              </div>
+            )}
 
             {tipe === "barang" && (
               <div>
-                <label className="block text-sm font-medium text-zinc-700">Stok Minimum</label>
+                <label htmlFor="stok-minimum" className="block text-sm font-medium text-zinc-700">
+                  Ingatkan bila stok tinggal (stok minimum)
+                </label>
                 <input
+                  id="stok-minimum"
                   type="number"
                   inputMode="decimal"
                   min={0}
@@ -497,7 +610,7 @@ function DialogTambahBarang({
                   className="mt-1 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-zinc-900"
                 />
                 <p className="mt-1 text-xs text-zinc-500">
-                  Stok bertambah lewat menu Penerimaan Barang.
+                  Ini batas pengingat, bukan jumlah stok.
                 </p>
               </div>
             )}

@@ -15,10 +15,10 @@
  * (permintaan pemilik toko — cukup dua peran: Pemilik & Kasir).
  *
  * Pembagian tugas agar Kasir jelas berbeda dari Pemilik:
- * - Kasir  = petugas jual: jual, kasbon, retur pelanggan, cek stok, rekap kas.
- * - Pemilik = pengelola & pengawas: pengadaan/penerimaan, harga & master barang,
- *   hitung stok, laporan, kelola pengguna; untuk penjualan hanya MELIHAT
- *   (Pemilik tidak menjual).
+ * - Kasir  = petugas harian: jual, kasbon, retur pelanggan, penerimaan barang,
+ *   titip jual, pengeluaran, cek stok, rekap kas (matriks laporan, T-5).
+ * - Pemilik = pengelola & pengawas: harga & master barang, hitung stok, hutang,
+ *   laporan, kelola pengguna; untuk penjualan hanya MELIHAT (tidak menjual).
  */
 import { PERAN, type NamaPeran } from "./peran";
 
@@ -87,14 +87,14 @@ export const PETA_IZIN: Record<SumberDaya, Record<NamaPeran, TingkatAkses | null
     [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: UBAH,
   },
-  // Penerimaan barang (pengadaan): tugas Pemilik. Kasir tidak berhak.
+  // Penerimaan & titip jual: kasir yang menerima barang di warung juga mencatat.
   [SUMBER_DAYA.PENERIMAAN]: {
     [PERAN.PEMILIK]: UBAH,
-    [PERAN.KASIR]: null,
+    [PERAN.KASIR]: UBAH,
   },
   [SUMBER_DAYA.TITIP_JUAL]: {
     [PERAN.PEMILIK]: UBAH,
-    [PERAN.KASIR]: null,
+    [PERAN.KASIR]: UBAH,
   },
   // Cek stok & barang: semua peran penuh.
   [SUMBER_DAYA.CEK_STOK]: {
@@ -124,10 +124,10 @@ export const PETA_IZIN: Record<SumberDaya, Record<NamaPeran, TingkatAkses | null
     [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: null,
   },
-  // Pengeluaran: tugas Pemilik. Rekap harian (tutup toko): Pemilik & Kasir.
+  // Pengeluaran & rekap harian (tutup toko): Pemilik & Kasir.
   [SUMBER_DAYA.PENGELUARAN]: {
     [PERAN.PEMILIK]: UBAH,
-    [PERAN.KASIR]: null,
+    [PERAN.KASIR]: UBAH,
   },
   [SUMBER_DAYA.REKAP_HARIAN]: {
     [PERAN.PEMILIK]: UBAH,

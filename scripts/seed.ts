@@ -229,7 +229,10 @@ async function main(): Promise<void> {
   console.log(`\nTotal barang di basis data: ${jumlahBarang + valid.length}`);
 }
 
-main().catch((galat) => {
-  console.error("Seed gagal:", galat);
-  process.exit(1);
-});
+main()
+  // Koneksi basis data tetap terbuka; tanpa ini skrip tidak pernah selesai.
+  .then(() => process.exit(0))
+  .catch((galat) => {
+    console.error("Seed gagal:", galat);
+    process.exit(1);
+  });

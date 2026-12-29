@@ -27,7 +27,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     }
 
     const jumlahBaris = await db.transaction(async (tx) => {
-      const [opname] = await tx.select().from(stokOpname).where(eq(stokOpname.idOpname, idOpname));
+      // Baris dikunci: persetujuan ganda tidak menerapkan selisih dua kali.
+      const [opname] = await tx
+        .select()
+        .from(stokOpname)
+        .where(eq(stokOpname.idOpname, idOpname))
+        .for("update");
       if (!opname) throw new GalatHttp(404, "opname_tidak_ada", "Opname tidak ditemukan.");
       if (opname.idPenyetuju) {
         throw new GalatHttp(400, "sudah_disetujui", "Opname ini sudah disetujui.");

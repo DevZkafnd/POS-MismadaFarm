@@ -25,6 +25,9 @@ Perkakas: `curl.exe` (uji HTTP) + `psql.exe` (verifikasi basis data) + `npm test
 | U-13 | Tabel 4.10 | Kasir memanggil `POST /api/penerimaan` dan `POST /api/pemasok` | Ditolak HTTP 403 | Keduanya 403 `akses_ditolak` | Lulus |
 | U-14 | FR-17 / F08 | Cek `log_aktivitas` setelah aksi di atas | Setiap perubahan tercatat | Tercatat: `jual`, `penerimaan`, `tambah_pemasok`, `login` | Lulus |
 
+> **Pembaruan 29 Desember 2026:** U-13 tidak berlaku lagi. Umpan balik T-5 meminta Kasir dapat mencatat
+> penerimaan; penggantinya U-20, U-32, dan U-38 pada `docs/audit/2026-12-laporan-perbaikan.md`.
+
 ## Ringkasan otomatis
 
 - `npm test` → 5 berkas, **24 tes lulus** (termasuk FEFO, kembalian, pencocokan barcode).

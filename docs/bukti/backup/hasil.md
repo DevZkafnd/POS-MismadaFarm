@@ -20,3 +20,9 @@ administrator atau pipeline. Setelah `pg_dump` tersedia:
 
 Tidak ada file `.dump` palsu atau data uji yang diklaim sebagai backup nyata
 dalam status saat ini.
+
+## Pembaruan 29 Desember 2026
+
+`pg_dump` kini ditemukan otomatis dan cadangan + pemulihan **lulus di basis data lokal** dengan data uji. Berkas
+cadangan pindah ke `cadangan/` (tidak ikut git), tidak lagi ke folder bukti ini. Rincian:
+`docs/operasional/backup-restore.md`. Cadangan basis data produksi masih perlu dijalankan pengelola.

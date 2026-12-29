@@ -6,6 +6,7 @@ import { liniUsaha, pengeluaran } from "@/lib/db/schema";
 import { bacaJson, butuhDb, responsGalat } from "@/lib/http";
 import { catatAktivitas } from "@/lib/log";
 import { skemaPengeluaran } from "@/lib/validasi/kas";
+import { tanggalJakarta } from "@/lib/waktu";
 
 /**
  * GET /api/pengeluaran — daftar pengeluaran terbaru (F14 / FR-12).
@@ -52,7 +53,7 @@ export async function POST(req: Request) {
         idLini: isi.idLini,
         kategori: isi.kategori,
         jumlah: isi.jumlah,
-        tanggal: isi.tanggal ?? undefined,
+        tanggal: isi.tanggal ?? tanggalJakarta(),
         dicatatOleh: sesi.idPengguna,
       })
       .returning();

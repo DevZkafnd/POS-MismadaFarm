@@ -17,6 +17,11 @@ const nextConfig: NextConfig = {
     },
   },
   turbopack: {
+    resolveAlias: {
+      // `unzipper` (dipakai exceljs) merujuk paket AWS opsional untuk membaca zip
+      // dari S3. Aplikasi ini tidak memakainya, jadi cukup diganti modul kosong.
+      "@aws-sdk/client-s3": "./src/lib/modulKosong.ts",
+    },
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

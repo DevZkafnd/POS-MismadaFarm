@@ -7,6 +7,7 @@ import { statusDariSaldo } from "@/lib/domain/saldo";
 import { bacaJson, butuhDb, GalatHttp, responsGalat } from "@/lib/http";
 import { catatAktivitas } from "@/lib/log";
 import { skemaPelunasan } from "@/lib/validasi/kasbon";
+import { tanggalJakarta } from "@/lib/waktu";
 
 /**
  * GET /api/kasbon — daftar piutang (kasbon) + total belum lunas (F09 / FR-07).
@@ -53,7 +54,12 @@ export async function POST(req: Request) {
     const isi = skemaPelunasan.parse(await bacaJson(req));
 
     const hasil = await db.transaction(async (tx) => {
-      const [p] = await tx.select().from(piutang).where(eq(piutang.idPiutang, isi.idPiutang));
+      // Baris dikunci: tombol yang tertekan dua kali tidak mencatat kas ganda.
+      const [p] = await tx
+        .select()
+        .from(piutang)
+        .where(eq(piutang.idPiutang, isi.idPiutang))
+        .for("update");
       if (!p) throw new GalatHttp(404, "piutang_tidak_ada", "Kasbon tidak ditemukan.");
       if (p.status === "lunas") {
         throw new GalatHttp(400, "sudah_lunas", "Kasbon ini sudah lunas.");
@@ -69,6 +75,7 @@ export async function POST(req: Request) {
       await tx.insert(pelunasanPiutang).values({
         idPiutang: p.idPiutang,
         jumlah: isi.jumlah,
+        tanggal: tanggalJakarta(),
         idKasir: sesi.idPengguna,
       });
 

@@ -13,6 +13,12 @@ export class GalatHttp extends Error {
   }
 }
 
+/** Kode PostgreSQL 23505, langsung atau terbungkus galat Drizzle. */
+function melanggarUnik(galat: unknown): boolean {
+  const g = galat as { code?: string; cause?: { code?: string } } | null;
+  return g?.code === "23505" || g?.cause?.code === "23505";
+}
+
 /** Ubah galat apa pun menjadi Response JSON yang aman ditampilkan ke pengguna. */
 export function responsGalat(galat: unknown): Response {
   if (galat instanceof GalatHttp) {
@@ -22,6 +28,13 @@ export function responsGalat(galat: unknown): Response {
     return Response.json(
       { error: "validasi_gagal", pesan: galat.issues.map((i) => i.message).join("; ") },
       { status: 400 },
+    );
+  }
+  // Dua permintaan bersamaan bisa lolos cek duplikat; indeks unik penentu akhirnya.
+  if (melanggarUnik(galat)) {
+    return Response.json(
+      { error: "data_ganda", pesan: "Data yang sama sudah tersimpan. Muat ulang lalu periksa." },
+      { status: 409 },
     );
   }
   console.error("Galat tak terduga:", galat);

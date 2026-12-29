@@ -71,7 +71,7 @@ Bila memakai Neon/Supabase di produksi, tambahkan `?sslmode=require` pada
    npm run seed -- --file data/barang_tidak_valid.csv --cek   # uji berkas CSV tanpa menyimpan
    ```
 
-   Skrip seed membuat 5 lini usaha, 3 peran, 3 akun uji, dan 121 barang.
+   Skrip seed membuat 5 lini usaha, 2 peran, 2 akun uji, dan 121 barang.
 
 ## 5. Akun awal (prototipe)
 
@@ -80,11 +80,11 @@ Semua akun memakai PIN default `123456`. **Ganti PIN sebelum dipakai nyata.**
 | Pengguna | Peran | PIN |
 |---|---|---|
 | `pemilik` | Pemilik | 123456 |
-| `penerus` | Penerus Usaha | 123456 |
 | `kasir` | Kasir | 123456 |
 
-Hak akses: kasir tidak dapat membuka Penerimaan, Keuangan, atau Laporan
-(laba-rugi). Pemilik satu-satunya yang dapat membuka Riwayat Aktivitas.
+Hak akses: Kasir dapat mencatat penjualan, penerimaan, titip jual, dan
+pengeluaran, tetapi tidak dapat membuka Hitung Stok, Hutang Pemasok, atau
+Laporan (laba-rugi). Pemilik satu-satunya yang dapat membuka Riwayat Aktivitas.
 
 ## 6. Menjalankan aplikasi
 
@@ -97,7 +97,8 @@ npm run start   # jalankan hasil build produksi
 ## 7. Menguji
 
 ```bash
-npm test        # uji otomatis Vitest (65 tes: FEFO, kembalian, kas, laba, ekspor PDF/Excel, opname, retur, titip, antrean offline, dll.)
+npm test        # uji otomatis Vitest (domain + integrasi API di PGlite: FEFO, kembalian, kas, laba, ekspor PDF/Excel, opname, retur, titip, antrean offline, dll.)
+npm run test:e2e # uji layar Playwright; lihat bagian atas e2e/umpan-balik.spec.ts
 npm run lint    # pemeriksaan ESLint
 npx tsc --noEmit # pemeriksaan tipe
 ```
@@ -113,7 +114,7 @@ Bila memakai basis data uji terpisah, arahkan `DATABASE_URL` ke basis data
 4. Untuk pindai barcode, izinkan akses kamera saat diminta.
 
 Bila browser tidak mendukung `BarcodeDetector`, sistem otomatis memakai
-cadangan `@zxing/browser`. Kasir juga dapat **mengetik/menempel kode manual**.
+cadangan ZXing. Kasir juga dapat **mengetik/menempel kode manual**.
 
 ## 9. Deploy ke hosting
 
@@ -127,20 +128,9 @@ cadangan `@zxing/browser`. Kasir juga dapat **mengetik/menempel kode manual**.
 
 ## 10. Pencadangan dan pemulihan
 
-Pencadangan basis data wajib dilakukan pada penyedia PostgreSQL terkelola.
-Sebelum menjalankan pencadangan lokal, pasang PostgreSQL Client Tools agar
-perintah `pg_dump` tersedia pada PATH.
-
-```bash
-npm run backup:database
-```
-
-Perintah menghasilkan satu file `.dump` dan satu manifest JSON pada
-`docs/bukti/backup/`. Nilai `DATABASE_URL` tidak ditulis pada manifest.
-
-Jadwal, retensi, lokasi penyimpanan eksternal, dan pemilik keputusan backup
-tetap harus disahkan oleh tim. Pemulihan wajib diuji ke basis data terpisah
-dan dicatat pada `docs/bukti/backup/`.
+Lihat `docs/operasional/backup-restore.md`. Singkatnya: `npm run backup:database`
+membuat berkas di `cadangan/` (tidak ikut git), dan `npm run restore:uji` menguji
+pemulihannya di PostgreSQL lokal.
 
 Aturan biaya (NFR-06): jangan mengaktifkan layanan berbayar berbasis pemakaian
 (API LLM, WhatsApp Business API, dsb.).

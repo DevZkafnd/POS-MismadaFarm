@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Ikon from "@/components/Ikon";
 import { izinkan, usePenggunaAktif } from "@/lib/auth/klien";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
+import { ambilJson, kirimJson, pesanGalat, useCariBarang } from "@/lib/klienApi";
 import { JENIS_PENERIMAAN, type JenisPenerimaan } from "@/lib/validasi/penerimaan";
 
 type Pemasok = { idPemasok: number; nama: string; noHp: string | null };
@@ -31,8 +33,9 @@ type ItemTerima = {
   namaItem: string;
   satuan: string;
   tipe: string;
-  jumlah: number;
-  hargaBeli: number;
+  /** Teks isian; baru diubah menjadi angka saat dihitung dan disimpan. */
+  jumlah: string;
+  hargaBeli: string;
   tglKedaluwarsa: string;
 };
 
@@ -49,6 +52,15 @@ const LABEL_JENIS: Record<JenisPenerimaan, string> = {
 };
 
 export default function HalamanPenerimaan() {
+  return (
+    <Suspense fallback={<p className="text-sm text-zinc-500">Memuat…</p>}>
+      <LayarPenerimaan />
+    </Suspense>
+  );
+}
+
+function LayarPenerimaan() {
+  const cariAwal = useSearchParams().get("cari") ?? "";
   const [pemasok, setPemasok] = useState<Pemasok[]>([]);
   const [idPemasok, setIdPemasok] = useState<number | "">("");
   const [jenis, setJenis] = useState<JenisPenerimaan>("tunai");
@@ -58,25 +70,25 @@ export default function HalamanPenerimaan() {
   const [sukses, setSukses] = useState<string | null>(null);
   const [memuat, setMemuat] = useState(false);
   const [versiPemasok, setVersiPemasok] = useState(0);
+  const [versiRiwayat, setVersiRiwayat] = useState(0);
   const { pengguna } = usePenggunaAktif();
   const bolehUbah = izinkan(pengguna?.peran, SUMBER_DAYA.PENERIMAAN, "ubah");
 
   const total = useMemo(
-    () => items.reduce((t, i) => t + Math.round(i.hargaBeli * i.jumlah), 0),
+    () => items.reduce((t, i) => t + Math.round(Number(i.hargaBeli) * Number(i.jumlah)), 0),
     [items],
   );
 
   useEffect(() => {
     let batal = false;
-    fetch("/api/pemasok")
-      .then((res) => res.json())
-      .then((data: { pemasok?: Pemasok[] }) => {
+    ambilJson<{ pemasok: Pemasok[] }>("/api/pemasok")
+      .then((data) => {
         if (batal) return;
-        setPemasok(data.pemasok ?? []);
-        if (data.pemasok && data.pemasok.length > 0) setIdPemasok(data.pemasok[0].idPemasok);
+        setPemasok(data.pemasok);
+        setIdPemasok((lama) => (lama === "" ? (data.pemasok[0]?.idPemasok ?? "") : lama));
       })
-      .catch(() => {
-        if (!batal) setGalat("Gagal memuat daftar pemasok.");
+      .catch((e: unknown) => {
+        if (!batal) setGalat(pesanGalat(e));
       });
     return () => {
       batal = true;
@@ -94,8 +106,9 @@ export default function HalamanPenerimaan() {
           namaItem: b.namaBarang,
           satuan: b.satuan,
           tipe: b.tipe,
-          jumlah: 1,
-          hargaBeli: b.hargaBeliTerakhir ?? 0,
+          jumlah: "1",
+          // Harga beli lama disembunyikan dari Kasir: diisi dari nota, bukan dianggap 0.
+          hargaBeli: b.hargaBeliTerakhir ? String(b.hargaBeliTerakhir) : "",
           tglKedaluwarsa: "",
         },
       ];
@@ -109,36 +122,41 @@ export default function HalamanPenerimaan() {
   async function simpan() {
     if (!idPemasok) return setGalat("Pilih pemasok dulu.");
     if (items.length === 0) return setGalat("Tambahkan minimal satu barang.");
+    for (const i of items) {
+      if (!(Number(i.jumlah) > 0)) return setGalat(`Isi jumlah ${i.namaItem}.`);
+      if (i.hargaBeli.trim() === "" || !Number.isInteger(Number(i.hargaBeli))) {
+        return setGalat(`Isi harga beli ${i.namaItem} dalam rupiah bulat.`);
+      }
+    }
     setMemuat(true);
     setGalat(null);
     setSukses(null);
     try {
-      const res = await fetch("/api/penerimaan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          idPemasok,
-          jenis,
-          jatuhTempo: jenis === "kredit" && jatuhTempo ? jatuhTempo : null,
-          items: items.map((i) => ({
-            idBarang: i.idBarang,
-            jumlah: i.jumlah,
-            hargaBeli: i.hargaBeli,
-            tglKedaluwarsa: i.tglKedaluwarsa || null,
-          })),
-        }),
+      const data = await kirimJson<{ idPenerimaan: number; total: number }>("/api/penerimaan", {
+        idPemasok,
+        jenis,
+        jatuhTempo: jenis === "kredit" && jatuhTempo ? jatuhTempo : null,
+        items: items.map((i) => ({
+          idBarang: i.idBarang,
+          jumlah: Number(i.jumlah),
+          hargaBeli: Number(i.hargaBeli),
+          tglKedaluwarsa: i.tglKedaluwarsa || null,
+        })),
       });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { pesan?: string };
-        setGalat(data.pesan ?? "Gagal menyimpan penerimaan.");
-        return;
-      }
-      const data = (await res.json()) as { idPenerimaan: number; total: number };
-      setSukses(`Penerimaan #${data.idPenerimaan} tersimpan. Total ${rupiah.format(data.total)}.`);
+      const stok = items
+        .filter((i) => i.tipe !== "jasa")
+        .map((i) => `${i.namaItem} +${Number(i.jumlah)} ${i.satuan}`)
+        .join(", ");
+      setSukses(
+        `Penerimaan #${data.idPenerimaan} tersimpan, total ${rupiah.format(data.total)}.` +
+          (stok ? ` Stok bertambah: ${stok}.` : "") +
+          (jenis === "kredit" ? " Hutang ke pemasok tercatat." : ""),
+      );
       setItems([]);
       setJatuhTempo("");
-    } catch {
-      setGalat("Tidak bisa menghubungi server.");
+      setVersiRiwayat((v) => v + 1);
+    } catch (e) {
+      setGalat(pesanGalat(e));
     } finally {
       setMemuat(false);
     }
@@ -210,7 +228,7 @@ export default function HalamanPenerimaan() {
             )}
           </section>
 
-          <CariBarang onPilih={tambahBarang} />
+          <CariBarang awal={cariAwal} onPilih={tambahBarang} />
 
           <section className="flex flex-col gap-2">
             <h2 className="flex items-center gap-2 text-lg font-bold">
@@ -242,23 +260,37 @@ export default function HalamanPenerimaan() {
 
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                       <div className="flex flex-col">
-                        <label className="text-xs font-medium text-zinc-500">Jumlah</label>
+                        <label
+                          htmlFor={`jumlah-${i.kunci}`}
+                          className="text-xs font-medium text-zinc-500"
+                        >
+                          Jumlah
+                        </label>
                         <input
+                          id={`jumlah-${i.kunci}`}
+                          inputMode="decimal"
                           type="number"
                           min={0}
                           step="0.001"
                           value={i.jumlah}
-                          onChange={(e) => ubahItem(i.kunci, { jumlah: Number(e.target.value) })}
+                          onChange={(e) => ubahItem(i.kunci, { jumlah: e.target.value })}
                           className="min-h-11 rounded-lg border border-zinc-300 bg-white px-2 text-zinc-900"
                         />
                       </div>
                       <div className="flex flex-col">
-                        <label className="text-xs font-medium text-zinc-500">Harga beli</label>
+                        <label
+                          htmlFor={`harga-${i.kunci}`}
+                          className="text-xs font-medium text-zinc-500"
+                        >
+                          Harga beli per {i.satuan}
+                        </label>
                         <input
+                          id={`harga-${i.kunci}`}
+                          inputMode="numeric"
                           type="number"
                           min={0}
                           value={i.hargaBeli}
-                          onChange={(e) => ubahItem(i.kunci, { hargaBeli: Number(e.target.value) })}
+                          onChange={(e) => ubahItem(i.kunci, { hargaBeli: e.target.value })}
                           className="min-h-11 rounded-lg border border-zinc-300 bg-white px-2 text-zinc-900"
                         />
                       </div>
@@ -299,7 +331,7 @@ export default function HalamanPenerimaan() {
         </>
       )}
 
-      {!bolehUbah && <DaftarPenerimaan />}
+      <DaftarPenerimaan key={versiRiwayat} />
     </div>
   );
 }
@@ -311,16 +343,12 @@ function DaftarPenerimaan() {
 
   useEffect(() => {
     let batal = false;
-    fetch("/api/penerimaan?limit=50")
-      .then(async (res) => {
-        if (!res.ok) throw new Error();
-        return (await res.json()) as { penerimaan: Penerimaan[] };
-      })
+    ambilJson<{ penerimaan: Penerimaan[] }>("/api/penerimaan?limit=50")
       .then((data) => {
         if (!batal) setDaftar(data.penerimaan);
       })
-      .catch(() => {
-        if (!batal) setGalat("Gagal memuat daftar penerimaan.");
+      .catch((e: unknown) => {
+        if (!batal) setGalat(pesanGalat(e));
       })
       .finally(() => {
         if (!batal) setMemuat(false);
@@ -332,9 +360,10 @@ function DaftarPenerimaan() {
 
   return (
     <section className="flex flex-col gap-2">
-      <p className="text-sm text-zinc-500">
-        Anda hanya berhak melihat. Pencatatan penerimaan dilakukan oleh Pemilik.
-      </p>
+      <h2 className="flex items-center gap-2 text-lg font-bold">
+        <Ikon nama="penerimaan" className="h-5 w-5" />
+        Riwayat penerimaan
+      </h2>
 
       {galat && (
         <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{galat}</p>
@@ -382,22 +411,9 @@ function DaftarPenerimaan() {
   );
 }
 
-function CariBarang({ onPilih }: { onPilih: (b: Barang) => void }) {
-  const [q, setQ] = useState("");
-  const [hasil, setHasil] = useState<Barang[]>([]);
-
-  useEffect(() => {
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/barang?q=${encodeURIComponent(q.trim())}&limit=20`);
-        const data = (await res.json()) as { barang: Barang[] };
-        setHasil(data.barang);
-      } catch {
-        setHasil([]);
-      }
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [q]);
+function CariBarang({ awal, onPilih }: { awal: string; onPilih: (b: Barang) => void }) {
+  const [q, setQ] = useState(awal);
+  const { hasil, galat } = useCariBarang<Barang>(q);
 
   return (
     <section className="flex flex-col gap-2">
@@ -414,6 +430,11 @@ function CariBarang({ onPilih }: { onPilih: (b: Barang) => void }) {
           className="min-h-11 w-full rounded-lg border border-zinc-300 bg-white pl-10 pr-4 text-zinc-900"
         />
       </div>
+      {galat && (
+        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          {galat}
+        </p>
+      )}
       <div className="flex flex-col gap-1">
         {hasil.slice(0, 6).map((b) => (
           <button
@@ -423,9 +444,11 @@ function CariBarang({ onPilih }: { onPilih: (b: Barang) => void }) {
             className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-left text-sm transition-colors hover:border-emerald-500 hover:bg-emerald-50"
           >
             <span className="font-medium text-zinc-900">{b.namaBarang}</span>
-            <span className="shrink-0 text-xs text-zinc-500">
-              beli terakhir {b.hargaBeliTerakhir === null ? "—" : rupiah.format(b.hargaBeliTerakhir)}
-            </span>
+            {b.hargaBeliTerakhir !== null && (
+              <span className="shrink-0 text-xs text-zinc-500">
+                beli terakhir {rupiah.format(b.hargaBeliTerakhir)}
+              </span>
+            )}
           </button>
         ))}
       </div>

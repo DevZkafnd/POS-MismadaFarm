@@ -6,7 +6,7 @@
  * - /api/barang: network-first, simpan salinan terakhir ke cache.
  * Versi cache dinaikkan (CACHE) setiap kali daftar berkas inti berubah.
  */
-const CACHE = "mismada-v1";
+const CACHE = "mismada-v2";
 const SHELL = ["/", "/jual", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -28,6 +28,12 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+/** Hanya balasan berhasil yang disimpan; balasan galat tidak boleh jadi salinan. */
+function simpan(req, res) {
+  const salinan = res.clone();
+  caches.open(CACHE).then((c) => c.put(req, salinan));
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -35,16 +41,22 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Data barang: network-first agar harga/stok terbaru, dengan salinan cache.
-  if (url.pathname.startsWith("/api/barang")) {
+  // Data barang: selalu dari jaringan. Salinan di HP hanya dipakai saat jaringan
+  // gagal, dan ditandai supaya layar tidak menampilkan stok lama seolah terbaru.
+  if (url.pathname === "/api/barang") {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const salinan = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, salinan));
+          if (res.ok) simpan(req, res);
           return res;
         })
-        .catch(() => caches.match(req)),
+        .catch(async (galat) => {
+          const salinan = await caches.match(req);
+          if (!salinan) throw galat;
+          const kepala = new Headers(salinan.headers);
+          kepala.set("X-Dari-Salinan", "1");
+          return new Response(salinan.body, { status: salinan.status, headers: kepala });
+        }),
     );
     return;
   }
@@ -54,8 +66,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const salinan = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, salinan));
+          if (res.ok) simpan(req, res);
           return res;
         })
         .catch(() => caches.match(req).then((r) => r || caches.match("/"))),

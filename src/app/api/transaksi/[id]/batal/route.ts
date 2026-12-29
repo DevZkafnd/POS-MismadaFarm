@@ -13,6 +13,7 @@ import {
 import { bacaJson, butuhDb, GalatHttp, responsGalat } from "@/lib/http";
 import { catatAktivitas } from "@/lib/log";
 import { polaUuidTransaksi, skemaPembatalan } from "@/lib/validasi/pembatalan";
+import { tanggalJakarta } from "@/lib/waktu";
 
 /**
  * POST /api/transaksi/:id/batal — batalkan transaksi penjualan (BR-13 / FR-17).
@@ -53,9 +54,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       }
 
       // BR-09: rekap hari itu yang sudah dikunci memblokir pembatalan.
-      const tanggal = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(
-        transaksi.waktu,
-      );
+      const tanggal = tanggalJakarta(transaksi.waktu);
       const [rekap] = await tx
         .select({ idRekap: rekapHarian.idRekap, statusKunci: rekapHarian.statusKunci })
         .from(rekapHarian)

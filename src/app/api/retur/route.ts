@@ -8,6 +8,7 @@ import { alokasiFefo } from "@/lib/domain/stok";
 import { bacaJson, butuhDb, GalatHttp, responsGalat } from "@/lib/http";
 import { catatAktivitas } from "@/lib/log";
 import { skemaRetur } from "@/lib/validasi/retur";
+import { tanggalJakarta } from "@/lib/waktu";
 
 /**
  * GET /api/retur — daftar retur terbaru (F15 / FR-09).
@@ -153,7 +154,7 @@ export async function POST(req: Request) {
           jumlah: String(isi.jumlah),
           nilai,
           alasan: isi.alasan,
-          tanggal: isi.tanggal ?? undefined,
+          tanggal: isi.tanggal ?? tanggalJakarta(),
           idPencatat: sesi.idPengguna,
         })
         .returning();

@@ -8,18 +8,19 @@ import {
   hutangPemasok,
   pemasok,
   penerimaanBarang,
+  riwayatHarga,
   stokBatch,
   titipJual,
 } from "@/lib/db/schema";
 import { bacaJson, butuhDb, GalatHttp, responsGalat } from "@/lib/http";
 import { catatAktivitas } from "@/lib/log";
 import { skemaPenerimaan } from "@/lib/validasi/penerimaan";
+import { tanggalJakarta } from "@/lib/waktu";
 
 /**
  * GET /api/penerimaan — daftar penerimaan barang terbaru (F06 / FR-06).
  *
- * Dipakai Pemilik yang hanya berhak melihat (Tabel 4.10): menampilkan riwayat
- * barang masuk tanpa hak mengubah.
+ * Riwayat barang masuk untuk Pemilik dan Kasir.
  */
 export async function GET(req: NextRequest) {
   await connection();
@@ -81,6 +82,7 @@ export async function POST(req: Request) {
         .insert(penerimaanBarang)
         .values({
           idPemasok: isi.idPemasok,
+          tanggal: tanggalJakarta(),
           jenis: isi.jenis,
           idPenerima: sesi.idPengguna,
           total,
@@ -116,15 +118,25 @@ export async function POST(req: Request) {
           });
         }
 
-        await tx
-          .update(barang)
-          .set({ hargaBeliTerakhir: item.hargaBeli })
-          .where(eq(barang.idBarang, item.idBarang));
+        // BR-01: harga beli yang berubah menambah riwayat, tidak hanya menimpa master.
+        if (master.hargaBeliTerakhir !== item.hargaBeli) {
+          await tx.insert(riwayatHarga).values({
+            idBarang: item.idBarang,
+            hargaJual: master.hargaJualAktif,
+            hargaBeli: item.hargaBeli,
+            diubahOleh: sesi.idPengguna,
+          });
+          await tx
+            .update(barang)
+            .set({ hargaBeliTerakhir: item.hargaBeli })
+            .where(eq(barang.idBarang, item.idBarang));
+        }
 
         if (isi.jenis === "titipan") {
           await tx.insert(titipJual).values({
             idPemasok: isi.idPemasok,
             idBarang: item.idBarang,
+            tglTitip: tanggalJakarta(),
             jumlahTitip: String(item.jumlah),
             hargaTitip: item.hargaBeli,
             idPencatat: sesi.idPengguna,

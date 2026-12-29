@@ -1,11 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Ikon, { type NamaIkon } from "@/components/Ikon";
-import PemindaiBarcode from "@/components/PemindaiBarcode";
-import { cocokkanBarcode, pesanHasilBarcode, type BarangRingkas } from "@/lib/domain/barcode";
+import KameraPemindai from "@/components/KameraPemindai";
+import { pesanHasilBarcode, type BarangRingkas } from "@/lib/domain/barcode";
 import { hitungKembalian, hitungTotal } from "@/lib/domain/stok";
+import { ambilJson } from "@/lib/klienApi";
 import { simpanKeAntrean } from "@/lib/offline/sinkron";
+import { buatIndeks, cariDiIndeks, type IndeksBarcode } from "@/lib/pemindai/indeks";
+import { umpanBalik } from "@/lib/pemindai/umpanBalik";
 import { izinkan, usePenggunaAktif } from "@/lib/auth/klien";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
 import { JALUR_INPUT, type JalurInput } from "@/lib/validasi/penjualan";
@@ -59,7 +62,10 @@ export default function HalamanJual() {
   const [keranjang, setKeranjang] = useState<ItemKeranjang[]>([]);
   const [galat, setGalat] = useState<string | null>(null);
   const [pesan, setPesan] = useState<string | null>(null);
-  const { pengguna, memuat: memuatPengguna } = usePenggunaAktif();
+  const [bukaBayar, setBukaBayar] = useState(false);
+  /** Naik setelah tiap transaksi, supaya stok di katalog & indeks pindai segar. */
+  const [versiStok, setVersiStok] = useState(0);
+  const { pengguna } = usePenggunaAktif();
 
   const total = useMemo(() => hitungTotal(keranjang), [keranjang]);
 
@@ -112,7 +118,7 @@ export default function HalamanJual() {
     setKeranjang((lama) => lama.filter((i) => i.kunci !== kunci));
   };
 
-  if (!memuatPengguna && pengguna && !izinkan(pengguna.peran, SUMBER_DAYA.PENJUALAN, "ubah")) {
+  if (pengguna && !izinkan(pengguna.peran, SUMBER_DAYA.PENJUALAN, "ubah")) {
     return (
       <div className="flex flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
         <h1 className="flex items-center gap-2 text-xl font-bold">
@@ -169,8 +175,17 @@ export default function HalamanJual() {
         </p>
       )}
 
-      {jalur === "scan" && <JalurScan onTambah={tambahBarang} setGalat={setGalat} />}
-      {jalur === "katalog" && <JalurKatalog onTambah={tambahBarang} setGalat={setGalat} />}
+      {/* Tetap terpasang di jalur lain: kamera cukup dibuka sekali (K-01). */}
+      <div hidden={jalur !== "scan"}>
+        <JalurScan
+          aktif={jalur === "scan" && !bukaBayar}
+          versi={versiStok}
+          onTambah={tambahBarang}
+        />
+      </div>
+      {jalur === "katalog" && (
+        <JalurKatalog key={versiStok} onTambah={tambahBarang} setGalat={setGalat} />
+      )}
       {jalur === "manual" && <JalurManual onTambah={tambahItem} />}
 
       <Keranjang
@@ -180,9 +195,12 @@ export default function HalamanJual() {
         onUbahHarga={ubahHarga}
         onHapus={hapusItem}
         itemKurang={itemKurang}
+        bukaBayar={bukaBayar}
+        setBukaBayar={setBukaBayar}
         onSelesai={() => {
           setKeranjang([]);
           setPesan(null);
+          setVersiStok((v) => v + 1);
         }}
       />
     </div>
@@ -193,65 +211,173 @@ export default function HalamanJual() {
 // Jalur 1: Pindai barcode
 // ---------------------------------------------------------------------------
 
+/** Indeks dimuat ulang berkala agar harga dan stok hasil pindai tidak usang. */
+const SEGARKAN_INDEKS_MS = 60_000;
+
+function useIndeksBarcode(versi: number) {
+  const indeks = useRef<IndeksBarcode<Barang>>(new Map());
+  const [siap, setSiap] = useState(false);
+
+  const muat = useCallback(async () => {
+    try {
+      const data = await ambilJson<{ barang: Barang[] }>("/api/barang?berbarcode=1");
+      indeks.current = buatIndeks(data.barang);
+      setSiap(true);
+    } catch {
+      // Indeks lama tetap dipakai; kode yang tidak ketemu ditanyakan ke server.
+    }
+  }, []);
+
+  useEffect(() => {
+    const segarkan = () => {
+      if (document.visibilityState === "visible") void muat();
+    };
+    const awal = setTimeout(segarkan, 0);
+    const berkala = setInterval(segarkan, SEGARKAN_INDEKS_MS);
+    document.addEventListener("visibilitychange", segarkan);
+    return () => {
+      clearTimeout(awal);
+      clearInterval(berkala);
+      document.removeEventListener("visibilitychange", segarkan);
+    };
+  }, [muat, versi]);
+
+  const temukan = useCallback((kode: string) => cariDiIndeks(indeks.current, kode), []);
+  return { temukan, siap };
+}
+
 function JalurScan({
+  aktif,
+  versi,
   onTambah,
-  setGalat,
 }: {
+  aktif: boolean;
+  versi: number;
   onTambah: (b: Barang, j: JalurInput) => void;
-  setGalat: (s: string | null) => void;
 }) {
-  const [bukaKamera, setBukaKamera] = useState(false);
+  const [kameraNyala, setKameraNyala] = useState(true);
   const [kode, setKode] = useState("");
-  const [pesanScan, setPesanScan] = useState<string | null>(null);
+  const [hasilPindai, setHasilPindai] = useState<{ teks: string; ketemu: boolean } | null>(null);
   const [mencari, setMencari] = useState(false);
+  const isian = useRef<HTMLInputElement | null>(null);
+  const { temukan, siap: indeksSiap } = useIndeksBarcode(versi);
 
   const cari = useCallback(
     async (kodeDicari: string) => {
-      const kodeBersih = kodeDicari.trim();
-      if (kodeBersih === "") return;
-      setMencari(true);
-      setPesanScan(null);
-      setGalat(null);
-      try {
-        const res = await fetch(`/api/barang?q=${encodeURIComponent(kodeBersih)}&limit=10`);
-        if (!res.ok) throw new Error();
-        const data = (await res.json()) as { barang: Barang[] };
-        const hasil = cocokkanBarcode(kodeBersih, data.barang);
-        setPesanScan(pesanHasilBarcode(hasil));
-        if (hasil.jenis === "ditemukan") onTambah(hasil.barang as Barang, "scan");
-      } catch {
-        setGalat("Tidak bisa mencari barcode. Coba lagi atau cari manual.");
-      } finally {
-        setMencari(false);
+      const bersih = kodeDicari.trim();
+      if (bersih === "") return;
+
+      let barang = temukan(bersih);
+      if (!barang) {
+        // Mungkin baru didaftarkan Pemilik sejak indeks terakhir dimuat.
+        setMencari(true);
+        try {
+          const data = await ambilJson<{ barang: Barang[] }>(
+            `/api/barang?q=${encodeURIComponent(bersih)}&limit=10`,
+          );
+          barang = cariDiIndeks(buatIndeks(data.barang), bersih);
+        } catch {
+          umpanBalik("gagal");
+          setHasilPindai({
+            teks: `Barcode ${bersih} tidak bisa dicek karena sinyal. Pakai Katalog atau Harga Manual.`,
+            ketemu: false,
+          });
+          return;
+        } finally {
+          setMencari(false);
+        }
       }
+
+      if (barang) onTambah(barang, "scan");
+      umpanBalik(barang ? "berhasil" : "gagal");
+      setHasilPindai({
+        teks: pesanHasilBarcode(
+          barang ? { jenis: "ditemukan", barang } : { jenis: "tidak_ditemukan", kode: bersih },
+        ),
+        ketemu: barang !== null,
+      });
     },
-    [onTambah, setGalat],
+    [temukan, onTambah],
   );
 
+  const dikenal = useCallback((k: string) => temukan(k) !== null, [temukan]);
+
+  function cariIsian() {
+    const isi = kode;
+    setKode("");
+    void cari(isi);
+  }
+
+  // Pemindai Bluetooth/USB mengetik seperti papan ketik: ketikan di luar isian
+  // lain selalu masuk ke kolom barcode.
+  useEffect(() => {
+    if (!aktif) return;
+    isian.current?.focus({ preventScroll: true });
+    const alihkan = (e: KeyboardEvent) => {
+      const diIsian = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? "");
+      if (diIsian || e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return;
+      isian.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener("keydown", alihkan);
+    return () => document.removeEventListener("keydown", alihkan);
+  }, [aktif]);
+
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
-      <button
-        type="button"
-        onClick={() => setBukaKamera(true)}
-        className="inline-flex min-h-14 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-base font-semibold text-white transition-colors hover:bg-emerald-700"
-      >
-        <Ikon nama="pindai" className="h-5 w-5" />
-        Buka Kamera
-      </button>
+    <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-3 shadow-sm sm:p-5">
+      {kameraNyala ? (
+        <KameraPemindai aktif={aktif} dikenal={dikenal} onHasil={(k) => void cari(k)} />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setKameraNyala(true)}
+          className="inline-flex min-h-14 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-base font-semibold text-white transition-colors hover:bg-emerald-700"
+        >
+          <Ikon nama="pindai" className="h-5 w-5" />
+          Buka Kamera
+        </button>
+      )}
+
+      {hasilPindai && (
+        <p
+          role="status"
+          className={`rounded-lg px-3 py-2 text-sm font-medium ${
+            hasilPindai.ketemu ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"
+          }`}
+        >
+          {hasilPindai.teks}
+        </p>
+      )}
 
       <div className="flex gap-2">
         <input
+          ref={isian}
           value={kode}
           onChange={(e) => setKode(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") void cari(kode);
+            if (e.key === "Enter") cariIsian();
           }}
+          // Kolom selalu siap menerima pemindai Bluetooth tanpa memunculkan papan
+          // ketik HP; papan ketik baru muncul bila kolomnya diketuk.
+          inputMode="none"
+          onPointerDown={(e) => {
+            const el = e.currentTarget;
+            if (el.inputMode === "none") {
+              el.inputMode = "text";
+              el.blur();
+            }
+          }}
+          onBlur={(e) => {
+            if (e.relatedTarget) e.currentTarget.inputMode = "none";
+          }}
+          autoComplete="off"
+          enterKeyHint="search"
+          aria-label="Kode barcode"
           placeholder="Ketik / tempel kode barcode…"
           className="min-h-11 min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 text-zinc-900"
         />
         <button
           type="button"
-          onClick={() => void cari(kode)}
+          onClick={cariIsian}
           disabled={mencari}
           className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 disabled:opacity-50"
         >
@@ -260,21 +386,21 @@ function JalurScan({
         </button>
       </div>
 
-      {pesanScan && <p className="text-sm text-zinc-600">{pesanScan}</p>}
-      <p className="text-xs text-zinc-500">
-        Barcode tak dikenal? Pakai tab Katalog atau Harga Manual.
-      </p>
-
-      {bukaKamera && (
-        <PemindaiBarcode
-          onTutup={() => setBukaKamera(false)}
-          onHasil={(hasilKode) => {
-            setBukaKamera(false);
-            setKode(hasilKode);
-            void cari(hasilKode);
-          }}
-        />
-      )}
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs text-zinc-500">
+          {indeksSiap ? "Pindai barang satu per satu; " : "Menyiapkan daftar barcode… "}
+          jauhkan lalu pindai lagi untuk menambah jumlah.
+        </p>
+        {kameraNyala && (
+          <button
+            type="button"
+            onClick={() => setKameraNyala(false)}
+            className="min-h-11 shrink-0 px-2 text-xs font-semibold text-zinc-600 underline"
+          >
+            Matikan kamera
+          </button>
+        )}
+      </div>
     </section>
   );
 }
@@ -503,6 +629,8 @@ function Keranjang({
   onUbahHarga,
   onHapus,
   itemKurang,
+  bukaBayar,
+  setBukaBayar,
   onSelesai,
 }: {
   keranjang: ItemKeranjang[];
@@ -511,10 +639,10 @@ function Keranjang({
   onUbahHarga: (kunci: string, harga: number) => void;
   onHapus: (kunci: string) => void;
   itemKurang: ItemKeranjang[];
+  bukaBayar: boolean;
+  setBukaBayar: (buka: boolean) => void;
   onSelesai: () => void;
 }) {
-  const [bukaBayar, setBukaBayar] = useState(false);
-
   return (
     <>
       <section className="flex flex-col gap-3">
