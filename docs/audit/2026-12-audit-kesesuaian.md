@@ -115,3 +115,37 @@ retur pemasok) menerima **200** berisi harga beli.
 | `npm run build` | Berhasil |
 | `npm audit` | 7 temuan: 5 sedang, 2 tinggi (`uuid` dan `unzipper` lewat `exceljs`, `esbuild` lewat `drizzle-kit`) |
 | `npx eslint src` | 2 galat lama (`pengguna/page.tsx`, `transaksi/page.tsx`) |
+
+---
+
+# Audit kedua — sesudah uji aplikasi live 29 Desember 2026
+
+Kode yang diaudit: `main` pada `8fd6a55` (**sebelum** perbaikan D-01 s.d. D-12). Acuan peran kini matriks final dua peran.
+Kondisi awal: `npm test` 27 berkas/352 lulus, `npm audit` 0.
+
+## 7. Status per kode (yang tidak disebut: Sesuai)
+
+| Kode | Status | Bukti | Catatan |
+|---|---|---|---|
+| FR-01, matriks "Penjualan" | Tidak sesuai | `lib/auth/izin.ts` `PENJUALAN: pemilik = LIHAT`, `jual/page.tsx` | D-01. Server membalas 403, menu tidak ada. Pemilik juga tidak bisa menambah pelanggan kasbon |
+| FR-02 | Sebagian | `lib/db/schema.ts` `barang` | Penanda favorit tidak ada; pernah dihapus `scripts/migrasi-katalog.ts` (D-02) |
+| FR-03, BR-02 | Sebagian | `jual/page.tsx` `JalurKatalog` | D-02 |
+| FR-04, BR-01 | Sebagian | `lib/validasi/barang.ts` `uang.min(0)` | Harga jual Rp 0 diterima di semua form (D-06) |
+| FR-05 | Sesuai | `api/barang/route.ts` `POST`, U-15 | D-11: isian stok awal sudah membuat batch sejak `35f0842`; stok 0 yang tersisa adalah data lama |
+| FR-08, BR-04 | Sebagian | `api/notifikasi/route.ts` | D-04: `stokMinimum` dan `jumlahSisa` dikirim sebagai teks `"15.000"`. Pola sama di `api/barang` |
+| FR-09 | Sebagian | `api/retur/route.ts` | Jumlah retur belum dibatasi (usulan lama) |
+| FR-12 | Sebagian | `keuangan/page.tsx`, tabel `lini_usaha` | D-09: laporan sudah mengecualikan lini Umum, tetapi barisnya tidak pernah dibuat |
+| FR-13, BR-09 | Sesuai di server, label salah | `api/rekap/route.ts` `bolehKunciRekap`, constraint `rekap_harian` | D-08: hanya label "(opsional)" yang keliru |
+| FR-14, BR-10 | Sebagian | `api/laporan/route.ts` | D-05: harga beli 0 dihitung sebagai laba 100% tanpa tanda |
+| FR-16 | Sebagian | `api/notifikasi/route.ts` | Pengingat hutang belum ada (usulan lama) |
+| FR-18, NFR-05 | Sebagian | `(app)/layout.tsx`, `manifest.webmanifest` | D-12. Selain ikon: membuka aplikasi saat luring dialihkan ke `/login`, sehingga layar Jual **tidak** terbuka |
+| Matriks, baris lain | Sesuai | `src/uji/akses.test.ts` (U-32) | Server 403 dan menu sudah cocok |
+| Lebih dari satu Pemilik | Sesuai | `api/pengguna/route.ts`, `api/pengguna/[id]/route.ts` | D-03 murni data |
+
+## 8. Temuan di luar daftar D
+
+1. `GET /api/barang` dibatasi 200 baris dan Cek Stok menampilkannya sebagai "200 barang ditemukan". Angka D-05, D-06,
+   dan D-11 ("dari 200") karena itu mungkin **lebih kecil** dari kenyataan.
+2. Barang, pemasok, pelanggan, dan pengeluaran tidak punya penanda nonaktif, padahal Langkah 4 meminta data QA
+   dinonaktifkan tanpa dihapus.
+3. Skenario demo menyebut "opname oleh kasir", sedangkan matriks final memberi Kasir **X** untuk opname.
