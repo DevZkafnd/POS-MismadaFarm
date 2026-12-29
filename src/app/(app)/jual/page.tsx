@@ -5,12 +5,11 @@ import Ikon, { type NamaIkon } from "@/components/Ikon";
 import KameraPemindai from "@/components/KameraPemindai";
 import { pesanHasilBarcode, type BarangRingkas } from "@/lib/domain/barcode";
 import { hitungKembalian, hitungTotal } from "@/lib/domain/stok";
-import { ambilJson } from "@/lib/klienApi";
+import { ambilJson, pesanGalat } from "@/lib/klienApi";
+import { formatJumlah } from "@/lib/angka";
 import { simpanKeAntrean } from "@/lib/offline/sinkron";
 import { buatIndeks, cariDiIndeks, type IndeksBarcode } from "@/lib/pemindai/indeks";
 import { umpanBalik } from "@/lib/pemindai/umpanBalik";
-import { izinkan, usePenggunaAktif } from "@/lib/auth/klien";
-import { SUMBER_DAYA } from "@/lib/auth/izin";
 import { JALUR_INPUT, type JalurInput } from "@/lib/validasi/penjualan";
 
 type Barang = BarangRingkas & {
@@ -41,15 +40,22 @@ const rupiah = new Intl.NumberFormat("id-ID", {
   maximumFractionDigits: 0,
 });
 
+/** Jalur "katalog" (nama di basis data) memuat tombol favorit dan daftar barang. */
 const LABEL_JALUR: Record<JalurInput, string> = {
   scan: "Pindai Barcode",
-  katalog: "Katalog",
+  katalog: "Favorit",
+  manual: "Harga Manual",
+};
+
+const ASAL_ITEM: Record<JalurInput, string> = {
+  scan: "Pindai Barcode",
+  katalog: "Dipilih dari daftar",
   manual: "Harga Manual",
 };
 
 const IKON_JALUR: Record<JalurInput, NamaIkon> = {
   scan: "pindai",
-  katalog: "barang",
+  katalog: "bintang",
   manual: "tambah",
 };
 
@@ -65,7 +71,6 @@ export default function HalamanJual() {
   const [bukaBayar, setBukaBayar] = useState(false);
   /** Naik setelah tiap transaksi, supaya stok di katalog & indeks pindai segar. */
   const [versiStok, setVersiStok] = useState(0);
-  const { pengguna } = usePenggunaAktif();
 
   const total = useMemo(() => hitungTotal(keranjang), [keranjang]);
 
@@ -117,20 +122,6 @@ export default function HalamanJual() {
   const hapusItem = (kunci: string) => {
     setKeranjang((lama) => lama.filter((i) => i.kunci !== kunci));
   };
-
-  if (pengguna && !izinkan(pengguna.peran, SUMBER_DAYA.PENJUALAN, "ubah")) {
-    return (
-      <div className="flex flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
-        <h1 className="flex items-center gap-2 text-xl font-bold">
-          <Ikon nama="jual" className="h-6 w-6" />
-          Jual Barang
-        </h1>
-        <p className="text-sm text-zinc-500">
-          Penjualan dilakukan oleh Kasir. Pemilik dapat memantau lewat menu Riwayat Transaksi.
-        </p>
-      </div>
-    );
-  }
 
   return (
     <div className="flex flex-col gap-4 pb-40">
@@ -184,7 +175,7 @@ export default function HalamanJual() {
         />
       </div>
       {jalur === "katalog" && (
-        <JalurKatalog key={versiStok} onTambah={tambahBarang} setGalat={setGalat} />
+        <JalurFavorit key={versiStok} onTambah={tambahBarang} setGalat={setGalat} />
       )}
       {jalur === "manual" && <JalurManual onTambah={tambahItem} />}
 
@@ -279,7 +270,7 @@ function JalurScan({
         } catch {
           umpanBalik("gagal");
           setHasilPindai({
-            teks: `Barcode ${bersih} tidak bisa dicek karena sinyal. Pakai Katalog atau Harga Manual.`,
+            teks: `Barcode ${bersih} tidak bisa dicek karena sinyal. Pakai Favorit atau Harga Manual.`,
             ketemu: false,
           });
           return;
@@ -406,30 +397,82 @@ function JalurScan({
 }
 
 // ---------------------------------------------------------------------------
-// Jalur 2: Katalog — lihat semua barang seperti katalog, ketuk untuk masuk keranjang
+// Jalur 2: Favorit (BR-02) — tombol besar; daftar semua barang ada di bawahnya
 // ---------------------------------------------------------------------------
 
-function JalurKatalog({
+function KisiBarang({
+  judul,
+  barang,
+  onTambah,
+}: {
+  judul: string;
+  barang: Barang[];
+  onTambah: (b: Barang, j: JalurInput) => void;
+}) {
+  return (
+    <section aria-label={judul} className="flex flex-col gap-2">
+      <h2 className="text-base font-bold">{judul}</h2>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {barang.map((b) => (
+          <button
+            key={b.idBarang}
+            type="button"
+            onClick={() => onTambah(b, "katalog")}
+            className="flex min-h-[112px] flex-col items-start gap-1 rounded-xl border border-zinc-200 bg-white p-3 text-left shadow-sm transition-colors hover:border-emerald-500 hover:bg-emerald-50"
+          >
+            <span className="line-clamp-2 text-sm font-medium">{b.namaBarang}</span>
+            <span className="text-xs text-zinc-500">
+              {b.tipe === "jasa" ? "Jasa" : `Stok ${formatJumlah(b.stokTotal)} ${b.satuan}`}
+            </span>
+            <span className="mt-auto text-base font-semibold text-emerald-800">
+              {rupiah.format(b.hargaJualAktif)}
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function JalurFavorit({
   onTambah,
   setGalat,
 }: {
   onTambah: (b: Barang, j: JalurInput) => void;
   setGalat: (s: string | null) => void;
 }) {
+  const [favorit, setFavorit] = useState<Barang[] | null>(null);
   const [daftar, setDaftar] = useState<Barang[]>([]);
+  const [total, setTotal] = useState(0);
   const [memuat, setMemuat] = useState(true);
   const [q, setQ] = useState("");
 
   useEffect(() => {
     let batal = false;
+    ambilJson<{ barang: Barang[] }>("/api/barang?favorit=1&limit=200")
+      .then((data) => {
+        if (!batal) setFavorit(data.barang);
+      })
+      .catch((e: unknown) => {
+        if (!batal) setGalat(pesanGalat(e));
+      });
+    return () => {
+      batal = true;
+    };
+  }, [setGalat]);
+
+  useEffect(() => {
+    let batal = false;
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/barang?q=${encodeURIComponent(q.trim())}&limit=100`);
-        if (!res.ok) throw new Error();
-        const data = (await res.json()) as { barang: Barang[] };
-        if (!batal) setDaftar(data.barang);
-      } catch {
-        if (!batal) setGalat("Gagal memuat katalog barang.");
+        const data = await ambilJson<{ barang: Barang[]; total: number }>(
+          `/api/barang?q=${encodeURIComponent(q.trim())}&limit=100`,
+        );
+        if (batal) return;
+        setDaftar(data.barang);
+        setTotal(data.total);
+      } catch (e) {
+        if (!batal) setGalat(pesanGalat(e));
       } finally {
         if (!batal) setMemuat(false);
       }
@@ -451,42 +494,43 @@ function JalurKatalog({
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Cari barang di katalog…"
+          placeholder="Cari barang lain…"
           className="min-h-11 w-full rounded-lg border border-zinc-300 bg-white pl-10 pr-4 text-zinc-900"
         />
       </div>
 
-      {memuat && <p className="text-sm text-zinc-500">Memuat katalog…</p>}
+      {q.trim() === "" && favorit !== null && favorit.length === 0 && (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <span className="font-semibold">Belum ada barang favorit.</span> Pemilik bisa menandainya:
+          buka Cek Stok &amp; Barang, tekan Ubah Barang, lalu centang Favorit.
+        </p>
+      )}
+      {q.trim() === "" && favorit !== null && favorit.length > 0 && (
+        <KisiBarang judul="Favorit" barang={favorit} onTambah={onTambah} />
+      )}
+
+      {memuat && <p className="text-sm text-zinc-500">Memuat daftar barang…</p>}
 
       {!memuat && daftar.length === 0 && (
         <p className="rounded-xl border border-zinc-200 bg-white p-5 text-sm text-zinc-500 shadow-sm">
-          Tidak ada barang. Tambah barang dulu di menu Cek Stok &amp; Barang.
+          {q.trim() === ""
+            ? "Belum ada barang. Tambahkan dulu di menu Cek Stok & Barang."
+            : "Barang tidak ditemukan. Coba kata lain, atau pakai Harga Manual."}
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {daftar.map((b) => (
-          <button
-            key={b.idBarang}
-            type="button"
-            onClick={() => onTambah(b, "katalog")}
-            className="flex min-h-[112px] flex-col items-start gap-2 rounded-xl border border-zinc-200 bg-white p-3 text-left shadow-sm transition-colors hover:border-emerald-500 hover:bg-emerald-50"
-          >
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-700">
-              <Ikon nama="barang" className="h-5 w-5" />
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-medium">{b.namaBarang}</span>
-              <span className="block truncate text-xs text-zinc-500">
-                {b.namaLini} · stok {b.tipe === "jasa" ? "—" : `${b.stokTotal} ${b.satuan}`}
-              </span>
-            </span>
-            <span className="mt-auto text-sm font-semibold text-emerald-800">
-              {rupiah.format(b.hargaJualAktif)}
-            </span>
-          </button>
-        ))}
-      </div>
+      {daftar.length > 0 && (
+        <KisiBarang
+          judul={q.trim() === "" ? "Katalog (semua barang)" : "Hasil pencarian"}
+          barang={daftar}
+          onTambah={onTambah}
+        />
+      )}
+      {total > daftar.length && (
+        <p className="text-sm text-zinc-500">
+          Tampil {daftar.length} dari {total} barang. Ketik nama untuk mencari yang lain.
+        </p>
+      )}
     </section>
   );
 }
@@ -653,7 +697,7 @@ function Keranjang({
         {keranjang.length === 0 ? (
           <p className="rounded-xl border border-zinc-200 bg-white p-5 text-sm text-zinc-500 shadow-sm">
             Belum ada item. Pindai barcode lewat tab <span className="font-medium">Pindai Barcode</span>,
-            atau pilih tab <span className="font-medium">Katalog</span> /{" "}
+            atau pilih tab <span className="font-medium">Favorit</span> /{" "}
             <span className="font-medium">Harga Manual</span> di atas.
           </p>
         ) : (
@@ -667,7 +711,7 @@ function Keranjang({
                   <div className="min-w-0">
                     <p className="font-medium">{i.namaItem}</p>
                     <p className="text-xs text-zinc-500">
-                      {LABEL_JALUR[i.jalurInput]}
+                      {ASAL_ITEM[i.jalurInput]}
                       {i.jalurInput === "manual" && " · harga hanya transaksi ini"}
                     </p>
                   </div>
@@ -690,7 +734,7 @@ function Keranjang({
                     >
                       −
                     </button>
-                    <span className="min-w-12 text-center font-semibold">{i.jumlah}</span>
+                    <span className="min-w-12 text-center font-semibold">{formatJumlah(i.jumlah)}</span>
                     <button
                       type="button"
                       onClick={() => onUbahJumlah(i.kunci, 1)}
@@ -710,7 +754,7 @@ function Keranjang({
                     />
                   ) : (
                     <span className="text-sm text-zinc-600">
-                      {rupiah.format(i.hargaSatuan)} × {i.jumlah}
+                      {rupiah.format(i.hargaSatuan)} × {formatJumlah(i.jumlah)}
                     </span>
                   )}
 
@@ -722,7 +766,7 @@ function Keranjang({
                 {i.stokTotal !== null && i.jumlah > i.stokTotal && (
                   <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
                     <Ikon nama="peringatan" className="h-3.5 w-3.5 shrink-0" />
-                    Stok tercatat hanya {i.stokTotal} {i.satuan}.
+                    Stok tercatat hanya {formatJumlah(i.stokTotal)} {i.satuan}.
                   </p>
                 )}
               </li>
@@ -998,7 +1042,8 @@ function DialogBayar({
             <ul className="mt-1 list-disc pl-5">
               {itemKurang.map((i) => (
                 <li key={i.kunci}>
-                  {i.namaItem}: diminta {i.jumlah}, tersedia {i.stokTotal}
+                  {i.namaItem}: diminta {formatJumlah(i.jumlah)}, tersedia{" "}
+                  {formatJumlah(i.stokTotal ?? 0)}
                 </li>
               ))}
             </ul>

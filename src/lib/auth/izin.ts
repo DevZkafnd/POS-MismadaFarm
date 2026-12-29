@@ -14,11 +14,11 @@
  * Catatan: peran "penerus_usaha" DIHAPUS; seluruh haknya dialihkan ke Pemilik
  * (permintaan pemilik toko — cukup dua peran: Pemilik & Kasir).
  *
- * Pembagian tugas agar Kasir jelas berbeda dari Pemilik:
- * - Kasir  = petugas harian: jual, kasbon, retur pelanggan, penerimaan barang,
- *   titip jual, pengeluaran, cek stok, rekap kas (matriks laporan, T-5).
- * - Pemilik = pengelola & pengawas: harga & master barang, hitung stok, hutang,
- *   laporan, kelola pengguna; untuk penjualan hanya MELIHAT (tidak menjual).
+ * Mengikuti matriks final laporan (Tabel 4.5):
+ * - Kasir  = tugas harian: jual, kasbon, retur pelanggan, penerimaan barang,
+ *   titip jual, pengeluaran, cek stok, rekap kas.
+ * - Pemilik = semua tugas Kasir, ditambah harga & master barang, hitung stok,
+ *   hutang, pembatalan, laporan, dan kelola pengguna.
  */
 import { PERAN, type NamaPeran } from "./peran";
 
@@ -69,9 +69,9 @@ export const PETA_IZIN: Record<SumberDaya, Record<NamaPeran, TingkatAkses | null
     [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: UBAH,
   },
-  // Penjualan: HANYA Kasir yang menjual. Pemilik hanya melihat (pengawasan).
+  // Penjualan: Pemilik juga melayani pembeli (D-01).
   [SUMBER_DAYA.PENJUALAN]: {
-    [PERAN.PEMILIK]: LIHAT,
+    [PERAN.PEMILIK]: UBAH,
     [PERAN.KASIR]: UBAH,
   },
   [SUMBER_DAYA.RETUR_PELANGGAN]: {

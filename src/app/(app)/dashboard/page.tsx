@@ -10,7 +10,7 @@ import { menuPerTahap } from "@/lib/navigasi";
 /**
  * Layar utama. Dua bagian:
  * 1) "Aksi cepat" — tombol besar untuk tugas tersering, DIBEDAKAN per peran agar
- *    Kasir jelas berbeda dari Pemilik: Kasir = alur jual, Pemilik = pengelolaan.
+ *    Kasir jelas berbeda dari Pemilik: Kasir = alur jual, Pemilik = jual + pengelolaan.
  * 2) Menu lengkap yang dikelompokkan mengikuti lima tahap journey; memakai sumber menu yang sama
  *    dengan sidebar sehingga tidak ada layar yang "hilang" (temuan Y3).
  */
@@ -31,8 +31,9 @@ const AKSI_CEPAT: Record<NamaPeran, AksiCepat[]> = {
     { href: "/kasbon", judul: "Kasbon", ikon: "kasbon", sumber: SUMBER_DAYA.KASBON, butuh: "ubah" },
     { href: "/rekap", judul: "Tutup Toko", ikon: "rekap", sumber: SUMBER_DAYA.REKAP_HARIAN, butuh: "ubah" },
   ],
-  // Pemilik: pengadaan, penataan stok, dan laporan (Pemilik tidak menjual).
+  // Pemilik: ikut melayani pembeli, ditambah pengadaan, stok, dan laporan.
   [PERAN.PEMILIK]: [
+    { href: "/jual", judul: "Jual Barang", ikon: "jual", sumber: SUMBER_DAYA.PENJUALAN, butuh: "ubah" },
     { href: "/penerimaan", judul: "Penerimaan Barang", ikon: "penerimaan", sumber: SUMBER_DAYA.PENERIMAAN, butuh: "ubah" },
     { href: "/barang", judul: "Cek Stok & Barang", ikon: "barang", sumber: SUMBER_DAYA.CEK_STOK },
     { href: "/barang?tambah=1", judul: "Tambah Barang", ikon: "tambah", sumber: SUMBER_DAYA.MASTER_BARANG, butuh: "ubah" },

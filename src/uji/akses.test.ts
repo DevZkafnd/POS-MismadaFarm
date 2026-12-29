@@ -33,7 +33,7 @@ const X = false;
 /** [metode, rute, pemilik, kasir, parameter URL] — V boleh, X harus 403. */
 const MATRIKS: [string, string, boolean, boolean, string?][] = [
   // Penjualan, retur, kasbon
-  ["POST", "penjualan", X, V],
+  ["POST", "penjualan", V, V],
   ["GET", "transaksi", V, V],
   ["GET", "kasbon", V, V],
   ["POST", "kasbon", V, V],
@@ -42,7 +42,7 @@ const MATRIKS: [string, string, boolean, boolean, string?][] = [
   ["GET", "retur/sumber", V, V, "?jenis=pelanggan&idBarang=1"],
   ["GET", "retur/sumber", V, X, "?jenis=pemasok&idBarang=1"],
   ["GET", "pelanggan", V, V],
-  ["POST", "pelanggan", X, V],
+  ["POST", "pelanggan", V, V],
   // Penerimaan & titip jual
   ["GET", "penerimaan", V, V],
   ["POST", "penerimaan", V, V],
