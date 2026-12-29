@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { asc } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
 import { butuhSesi, requireIzin } from "@/lib/auth/rbac";
 import { pemasok } from "@/lib/db/schema";
@@ -22,6 +22,7 @@ export async function GET() {
     const daftar = await db
       .select()
       .from(pemasok)
+      .where(eq(pemasok.aktif, true))
       .orderBy(asc(pemasok.nama));
 
     return Response.json({ pemasok: daftar });

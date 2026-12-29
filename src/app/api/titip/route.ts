@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { desc, eq, isNotNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
 import { requireIzin } from "@/lib/auth/rbac";
 import { barang, hutangPemasok, pemasok, titipJual } from "@/lib/db/schema";
@@ -34,6 +34,7 @@ export async function GET() {
       .from(titipJual)
       .innerJoin(pemasok, eq(titipJual.idPemasok, pemasok.idPemasok))
       .innerJoin(barang, eq(titipJual.idBarang, barang.idBarang))
+      .where(and(eq(pemasok.aktif, true), eq(barang.aktif, true)))
       .orderBy(desc(titipJual.idTitip))
       .limit(100);
 

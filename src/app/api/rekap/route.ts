@@ -43,7 +43,7 @@ async function komponenTanggal(db: Db, tanggal: string) {
   const [g] = await db
     .select({ nilai: sql<number>`coalesce(sum(${pengeluaran.jumlah}),0)::float` })
     .from(pengeluaran)
-    .where(eq(pengeluaran.tanggal, tanggal));
+    .where(and(eq(pengeluaran.tanggal, tanggal), eq(pengeluaran.aktif, true)));
 
   const [h] = await db
     .select({ nilai: sql<number>`coalesce(sum(${pembayaranHutang.jumlah}),0)::float` })

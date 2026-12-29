@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
 import { requireIzin } from "@/lib/auth/rbac";
 import { pelanggan, pelunasanPiutang, piutang } from "@/lib/db/schema";
@@ -34,12 +34,14 @@ export async function GET() {
       })
       .from(piutang)
       .innerJoin(pelanggan, eq(piutang.idPelanggan, pelanggan.idPelanggan))
+      .where(eq(pelanggan.aktif, true))
       .orderBy(asc(piutang.status), asc(piutang.jatuhTempo));
 
     const [ringkas] = await db
       .select({ totalBelumLunas: sql<number>`coalesce(sum(${piutang.saldo}),0)::float` })
       .from(piutang)
-      .where(sql`${piutang.status} <> 'lunas'`);
+      .innerJoin(pelanggan, eq(piutang.idPelanggan, pelanggan.idPelanggan))
+      .where(and(eq(pelanggan.aktif, true), sql`${piutang.status} <> 'lunas'`));
 
     return Response.json({ kasbon: daftar, totalBelumLunas: Number(ringkas?.totalBelumLunas ?? 0) });
   } catch (galat) {

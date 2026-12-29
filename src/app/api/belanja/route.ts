@@ -28,7 +28,13 @@ export async function GET() {
       })
       .from(barang)
       .innerJoin(liniUsaha, eq(barang.idLini, liniUsaha.idLini))
-      .where(and(eq(barang.tipe, "barang"), sql`${stokTotal} <= ${barang.stokMinimum}`))
+      .where(
+        and(
+          eq(barang.tipe, "barang"),
+          eq(barang.aktif, true),
+          sql`${stokTotal} <= ${barang.stokMinimum}`,
+        ),
+      )
       .orderBy(asc(barang.namaBarang));
 
     return Response.json({
