@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Ikon from "@/components/Ikon";
 import { formatJumlah } from "@/lib/angka";
-import { galatHargaBeli, peringatanHarga } from "@/lib/domain/harga";
+import { galatHargaBeli, peringatanPenerimaan } from "@/lib/domain/harga";
 import { izinkan, usePenggunaAktif } from "@/lib/auth/klien";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
 import { ambilJson, kirimJson, pesanGalat, useCariBarang } from "@/lib/klienApi";
@@ -250,8 +250,7 @@ function LayarPenerimaan() {
             ) : (
               <ul className="flex flex-col gap-2">
                 {items.map((i) => {
-                  const peringatan =
-                    i.tipe === "barang" ? peringatanHarga(i.hargaJual, Number(i.hargaBeli)) : null;
+                  const peringatan = peringatanPenerimaan(i.tipe, i.hargaJual, Number(i.hargaBeli));
                   return (
                   <li key={i.kunci} className="flex flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
                     <div className="flex items-start justify-between gap-2">
@@ -318,7 +317,8 @@ function LayarPenerimaan() {
                     {peringatan && (
                       <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
                         <Ikon nama="peringatan" className="mt-0.5 h-4 w-4 shrink-0" />
-                        {peringatan} (Harga jual {rupiah.format(i.hargaJual)})
+                        {peringatan}
+                        {i.hargaJual > 0 && ` (Harga jual ${rupiah.format(i.hargaJual)})`}
                       </p>
                     )}
                   </li>

@@ -5,11 +5,11 @@ import type { Db } from "@/lib/db";
 import type { Sesi } from "@/lib/auth/session";
 import type { NamaPeran } from "@/lib/auth/peran";
 import { formatJumlah } from "@/lib/angka";
-import { peringatanHarga } from "@/lib/domain/harga";
+import { peringatanHarga, peringatanPenerimaan } from "@/lib/domain/harga";
 import { tanggalJakarta } from "@/lib/waktu";
 import { isiAkun, konteks, permintaan, satu, siapkanBasis, type BasisUji } from "./alat";
 
-/** Skenario U-43 s.d. U-54: temuan uji aplikasi live 29 Desember 2026 (D-01 s.d. D-12). */
+/** Skenario U-43 s.d. U-54, dan U-61 s.d. U-64 (FR-09, FR-16, harga jual Rp 0): temuan uji aplikasi live 29 Desember 2026 (D-01 s.d. D-12). */
 const uji = vi.hoisted(() => ({ db: null as Db | null, sesi: null as Sesi | null }));
 vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("@/lib/db", () => ({ getDb: () => uji.db }));
@@ -29,11 +29,13 @@ import * as rSetujui from "@/app/api/opname/[id]/setujui/route";
 import * as rPelanggan from "@/app/api/pelanggan/route";
 import * as rPemasok from "@/app/api/pemasok/route";
 import * as rPenerimaan from "@/app/api/penerimaan/route";
+import * as rHutang from "@/app/api/hutang/route";
 import * as rPengeluaran from "@/app/api/pengeluaran/route";
 import * as rPengguna from "@/app/api/pengguna/route";
 import * as rPenjualan from "@/app/api/penjualan/route";
 import * as rRekap from "@/app/api/rekap/route";
 import * as rRetur from "@/app/api/retur/route";
+import * as rSumber from "@/app/api/retur/sumber/route";
 import * as rTransaksi from "@/app/api/transaksi/route";
 import * as rBatal from "@/app/api/transaksi/[id]/batal/route";
 
@@ -265,6 +267,120 @@ describe("D-05 dan D-06 harga", () => {
 
     sebagai("kasir");
     expect((await baca(rBarang.GET(permintaan("/api/barang?harga=beli_kosong")))).status).toBe(403);
+  });
+});
+
+describe("FR-09 batas retur, FR-16 hutang jatuh tempo, harga jual Rp 0", () => {
+  const stok = async (id: number) =>
+    Number((await satu<{ s: string }>(db, sql`SELECT stok_total s FROM v_stok_barang WHERE id_barang = ${id}`)).s);
+  const retur = (idBarang: number, jumlah: number, lain: object) =>
+    baca(rRetur.POST(permintaan("/api/retur", { idBarang, jumlah, alasan: "rusak", ...lain })));
+  const sisa = async (jenis: string, id: number) =>
+    (await baca(rSumber.GET(permintaan(`/api/retur/sumber?jenis=${jenis}&idBarang=${id}`)))).isi.sumber.map(
+      (s: { sisa: number }) => s.sisa,
+    );
+  const pemasokBaru = async () =>
+    (await baca(rPemasok.POST(permintaan("/api/pemasok", { nama: `Pemasok ${++nomor}` })))).isi.pemasok;
+  const terima = async (idBarang: number, jumlah: number, lain: object = {}) => {
+    const p = await pemasokBaru();
+    const hasil = await baca(
+      rPenerimaan.POST(
+        permintaan("/api/penerimaan", {
+          idPemasok: p.idPemasok, jenis: "tunai", items: [{ idBarang, jumlah, hargaBeli: 3000 }], ...lain,
+        }),
+      ),
+    );
+    expect(hasil.status, JSON.stringify(hasil.isi)).toBe(200);
+    return { ...p, idPenerimaan: hasil.isi.idPenerimaan as number };
+  };
+  const detailJual = async (idTransaksi: string) =>
+    Number(
+      (await satu<{ id: number }>(db, sql`SELECT id_detail id FROM detail_penjualan WHERE id_transaksi = ${idTransaksi}`)).id,
+    );
+
+  it("U-61 retur pelanggan tidak bisa melebihi yang dibeli, termasuk bila dicicil atau bersamaan", async () => {
+    const id = await barangBaru({ stokAwal: 20 });
+    const { idTransaksi } = await jual(id, 3);
+    const asal = { jenis: "pelanggan", idDetailPenjualan: await detailJual(idTransaksi) };
+    expect((await retur(id, 4, asal)).status).toBe(400);
+    expect(await stok(id)).toBe(17);
+    expect((await retur(id, 1.5, asal)).status).toBe(201);
+    expect(await sisa("pelanggan", id)).toEqual([1.5]);
+    const lebih = await retur(id, 2, asal);
+    expect(lebih.status).toBe(400);
+    expect(lebih.isi.pesan).toContain("tinggal 1,5 pcs");
+    // Dua retur untuk sisa yang sama: hanya satu yang lolos.
+    const dua = await Promise.all([retur(id, 1.5, asal), retur(id, 1.5, asal)]);
+    expect(dua.map((d) => d.status).sort()).toEqual([201, 400]);
+    expect(await stok(id)).toBe(20);
+    expect(await sisa("pelanggan", id)).toEqual([0]);
+
+    const batal = await jual(id, 2);
+    await baca(rBatal.POST(permintaan("/", { alasan: "uji" }), konteks(batal.idTransaksi)));
+    expect(
+      (await retur(id, 1, { jenis: "pelanggan", idDetailPenjualan: await detailJual(batal.idTransaksi) })).status,
+    ).toBe(400);
+    expect(await stok(id)).toBe(20);
+  });
+
+  it("U-62 retur pemasok dibatasi jumlah diterima dan stok yang ada", async () => {
+    const id = await barangBaru({ stokAwal: 10 });
+    const { idPenerimaan } = await terima(id, 5);
+    const asal = { jenis: "pemasok", idPenerimaan };
+    expect((await retur(id, 6, asal)).status).toBe(400);
+    expect((await retur(id, 4, asal)).status).toBe(201);
+    expect(await sisa("pemasok", id)).toEqual([1]);
+    expect((await retur(id, 2, asal)).status).toBe(400);
+    expect(await stok(id)).toBe(11);
+    // Tanpa rujukan: batasnya stok.
+    const lebih = await retur(id, 12, { jenis: "pemasok" });
+    expect(lebih.status).toBe(400);
+    expect(lebih.isi.pesan).toContain("Stok di warung tinggal 11 pcs");
+    expect((await retur(id, 11, { jenis: "pemasok" })).status).toBe(201);
+    expect(await stok(id)).toBe(0);
+
+    const lain = await barangBaru({ stokAwal: 5 });
+    expect((await retur(lain, 1, asal)).status).toBe(400);
+  });
+
+  it("U-63 hutang pemasok jatuh tempo ≤ 3 hari atau lewat tampil di Notifikasi, hanya untuk Pemilik", async () => {
+    const id = await barangBaru();
+    const kredit = (n: number | null) =>
+      terima(id, 2, { jenis: "kredit", jatuhTempo: n === null ? null : plusHari(n) });
+    const lewat = await kredit(-1);
+    const batas = await kredit(3);
+    const jauh = await kredit(4);
+    const tanpa = await kredit(null);
+    const lunas = await kredit(1);
+    const h = await satu<{ id: number }>(
+      db,
+      sql`SELECT id_hutang id FROM hutang_pemasok WHERE id_penerimaan = ${lunas.idPenerimaan}`,
+    );
+    await baca(rHutang.POST(permintaan("/api/hutang", { idHutang: Number(h.id), jumlah: 6000 })));
+
+    const { hutangJatuhTempo } = (await baca(rNotifikasi.GET())).isi;
+    const nama = hutangJatuhTempo.map((x: { namaPemasok: string }) => x.namaPemasok);
+    expect(nama).toEqual([lewat.nama, batas.nama]);
+    expect(nama).not.toContain(jauh.nama);
+    expect(nama).not.toContain(tanpa.nama);
+    expect(hutangJatuhTempo[0]).toMatchObject({ saldo: 6000, jatuhTempo: plusHari(-1) });
+
+    sebagai("kasir");
+    expect((await baca(rNotifikasi.GET())).isi.hutangJatuhTempo).toEqual([]);
+  });
+
+  it("U-64 Penerimaan memperingatkan harga jual Rp 0 tanpa menghalangi", async () => {
+    expect(peringatanPenerimaan("barang", 0, 3000)).toContain("Harga jual barang ini masih Rp 0");
+    expect(peringatanPenerimaan("barang", 0, 0)).toContain("masih Rp 0");
+    expect(peringatanPenerimaan("barang", 5000, 6000)).toContain("rugi");
+    expect(peringatanPenerimaan("barang", 5000, 3000)).toBeNull();
+    expect(peringatanPenerimaan("jasa", 0, 0)).toBeNull();
+
+    const id = await barangBaru();
+    await paksaHarga(id, 0, 3000);
+    sebagai("kasir");
+    await terima(id, 2);
+    expect(await stok(id)).toBe(2);
   });
 });
 

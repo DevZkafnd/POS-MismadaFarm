@@ -1,14 +1,15 @@
 import { connection } from "next/server";
 import { and, asc, eq, isNotNull, lte, sql } from "drizzle-orm";
-import { SUMBER_DAYA } from "@/lib/auth/izin";
+import { bolehLihat, SUMBER_DAYA } from "@/lib/auth/izin";
 import { requireIzin } from "@/lib/auth/rbac";
-import { barang, pelanggan, piutang, stokBatch } from "@/lib/db/schema";
+import { barang, hutangPemasok, pelanggan, pemasok, piutang, stokBatch } from "@/lib/db/schema";
 import { butuhDb, responsGalat } from "@/lib/http";
 import { tanggalJakarta } from "@/lib/waktu";
 
 /**
  * GET /api/notifikasi — stok ≤ minimum, hampir kedaluwarsa, kasbon jatuh tempo
- * (F10 / FR-08, BR-04).
+ * (F10 / FR-08, BR-04), dan hutang pemasok jatuh tempo (FR-16, hanya peran yang
+ * boleh melihat hutang).
  *
  * Ambang kedaluwarsa default 3 hari (sesuai panduan; perlu konfirmasi pengelola).
  */
@@ -23,7 +24,7 @@ function tambahHari(tanggal: string, hari: number): string {
 export async function GET() {
   await connection();
   try {
-    await requireIzin(SUMBER_DAYA.NOTIFIKASI, "lihat");
+    const sesi = await requireIzin(SUMBER_DAYA.NOTIFIKASI, "lihat");
     const db = butuhDb();
 
     const hariIni = tanggalJakarta();
@@ -105,6 +106,28 @@ export async function GET() {
       )
       .orderBy(asc(piutang.jatuhTempo));
 
+    // 4. Hutang pemasok belum lunas yang jatuh tempo ≤ 3 hari atau sudah lewat (FR-16).
+    const hutangJatuhTempo = bolehLihat(sesi.peran, SUMBER_DAYA.HUTANG_PEMASOK)
+      ? await db
+          .select({
+            idHutang: hutangPemasok.idHutang,
+            namaPemasok: pemasok.nama,
+            saldo: hutangPemasok.saldo,
+            jatuhTempo: hutangPemasok.jatuhTempo,
+          })
+          .from(hutangPemasok)
+          .innerJoin(pemasok, eq(hutangPemasok.idPemasok, pemasok.idPemasok))
+          .where(
+            and(
+              eq(pemasok.aktif, true),
+              sql`${hutangPemasok.status} <> 'lunas'`,
+              sql`${hutangPemasok.saldo} > 0`,
+              lte(hutangPemasok.jatuhTempo, batasKedaluwarsa),
+            ),
+          )
+          .orderBy(asc(hutangPemasok.jatuhTempo))
+      : [];
+
     return Response.json({
       hariIni,
       ambangKedaluwarsaHari: AMBANG_KEDALUWARSA_HARI,
@@ -116,6 +139,7 @@ export async function GET() {
       })),
       hampirKedaluwarsa: hampirKedaluwarsa.map((b) => ({ ...b, jumlahSisa: Number(b.jumlahSisa) })),
       kasbonJatuhTempo,
+      hutangJatuhTempo,
     });
   } catch (galat) {
     return responsGalat(galat);

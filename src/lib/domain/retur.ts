@@ -19,6 +19,11 @@ export function nilaiRetur(jumlah: number, hargaSatuan: number): number {
   return Math.round(hargaSatuan * jumlah);
 }
 
+/** Sisa yang masih boleh diretur; dibulatkan ke 3 desimal seperti di basis data. */
+export function sisaRetur(jumlahAsal: number, sudahDiretur: number): number {
+  return Math.max(0, Math.round((jumlahAsal - sudahDiretur) * 1000) / 1000);
+}
+
 /**
  * Arah perubahan stok:
  * - retur pelanggan menambah stok kembali (+1);

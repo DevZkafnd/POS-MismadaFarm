@@ -11,7 +11,7 @@ import { buatVideo, ean13 } from "./videoBarcode";
  */
 const PIN = process.env.E2E_PIN ?? "";
 const URL_UJI = process.env.E2E_BASE_URL ?? "http://localhost:3000";
-const BUKTI = join("docs", "bukti", "iterasi-3");
+const BUKTI = join("docs", "bukti", "iterasi-4");
 const cap = String(Date.now()).slice(-9);
 const KODE_A = ean13(`899${cap}`);
 const KODE_B = ean13(`898${cap}`);
