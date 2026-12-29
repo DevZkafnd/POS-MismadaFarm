@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Ikon from "@/components/Ikon";
 import { izinkan, usePenggunaAktif } from "@/lib/auth/klien";
+import { ambilJson, pesanGalat } from "@/lib/klienApi";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
 
 /**
@@ -127,17 +128,17 @@ function TabPengeluaran({ onSukses }: { onSukses: () => void }) {
   useEffect(() => {
     let batal = false;
     Promise.all([
-      fetch("/api/lini").then((r) => r.json() as Promise<{ lini?: Lini[] }>),
-      fetch("/api/pengeluaran").then((r) => r.json() as Promise<{ pengeluaran: Pengeluaran[] }>),
+      ambilJson<{ lini: Lini[] }>("/api/lini"),
+      ambilJson<{ pengeluaran: Pengeluaran[] }>("/api/pengeluaran"),
     ])
       .then(([dataLini, dataKeluar]) => {
         if (batal) return;
-        setLini(dataLini.lini ?? []);
-        setIdLini(dataLini.lini?.[0]?.idLini ?? "");
+        setLini(dataLini.lini);
+        setIdLini(dataLini.lini[0]?.idLini ?? "");
         setDaftar(dataKeluar.pengeluaran);
       })
-      .catch(() => {
-        if (!batal) setGalat("Gagal memuat data pengeluaran.");
+      .catch((e: unknown) => {
+        if (!batal) setGalat(pesanGalat(e));
       })
       .finally(() => {
         if (!batal) setMemuat(false);

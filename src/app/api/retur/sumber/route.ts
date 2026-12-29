@@ -1,6 +1,7 @@
 import { type NextRequest, connection } from "next/server";
 import { and, desc, eq } from "drizzle-orm";
-import { butuhSesi } from "@/lib/auth/rbac";
+import { SUMBER_DAYA } from "@/lib/auth/izin";
+import { butuhSesi, requireIzin } from "@/lib/auth/rbac";
 import { detailPenerimaan, detailPenjualan, penerimaanBarang, transaksiPenjualan } from "@/lib/db/schema";
 import { JENIS_RETUR, type JenisRetur } from "@/lib/domain/retur";
 import { butuhDb, GalatHttp, responsGalat } from "@/lib/http";
@@ -24,6 +25,11 @@ export async function GET(req: NextRequest) {
     if (!jenis || !JENIS_RETUR.includes(jenis)) {
       throw new GalatHttp(400, "jenis_tidak_valid", "Jenis retur tidak valid.");
     }
+    // Sumber retur pemasok memuat harga beli, jadi mengikuti izin retur pemasok.
+    await requireIzin(
+      jenis === "pemasok" ? SUMBER_DAYA.RETUR_PEMASOK : SUMBER_DAYA.RETUR_PELANGGAN,
+      "lihat",
+    );
     if (!Number.isInteger(idBarang) || idBarang <= 0) {
       throw new GalatHttp(400, "barang_tidak_valid", "Barang tidak valid.");
     }

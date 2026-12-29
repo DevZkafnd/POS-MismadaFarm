@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Ikon from "@/components/Ikon";
 import { izinkan, usePenggunaAktif } from "@/lib/auth/klien";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
+import { useCariBarang } from "@/lib/klienApi";
 import { JENIS_RETUR, LABEL_JENIS_RETUR, nilaiRetur, type JenisRetur } from "@/lib/domain/retur";
 
 /**
@@ -48,19 +49,32 @@ const rupiah = new Intl.NumberFormat("id-ID", {
 
 export default function HalamanRetur() {
   const [versi, setVersi] = useState(0);
+  // Di sini, bukan di form: form dipasang ulang setelah menyimpan.
+  const [pesan, setPesan] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
         <Ikon nama="retur" className="h-6 w-6 text-emerald-700" />
         <h1 className="text-xl font-bold">Retur</h1>
       </div>
-      <FormRetur key={`form-${versi}`} onSukses={() => setVersi((v) => v + 1)} />
+      {pesan && (
+        <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+          {pesan}
+        </p>
+      )}
+      <FormRetur
+        key={`form-${versi}`}
+        onSukses={(teks) => {
+          setPesan(teks);
+          setVersi((v) => v + 1);
+        }}
+      />
       <DaftarRetur key={`daftar-${versi}`} />
     </div>
   );
 }
 
-function FormRetur({ onSukses }: { onSukses: () => void }) {
+function FormRetur({ onSukses }: { onSukses: (pesan: string) => void }) {
   const [jenis, setJenis] = useState<JenisRetur>("pelanggan");
   const [barang, setBarang] = useState<Barang | null>(null);
   const [sumber, setSumber] = useState<Sumber[]>([]);
@@ -68,7 +82,6 @@ function FormRetur({ onSukses }: { onSukses: () => void }) {
   const [jumlah, setJumlah] = useState("1");
   const [alasan, setAlasan] = useState("");
   const [galat, setGalat] = useState<string | null>(null);
-  const [pesan, setPesan] = useState<string | null>(null);
   const [memuat, setMemuat] = useState(false);
   const { pengguna } = usePenggunaAktif();
   const bolehBuat = izinkan(pengguna?.peran, SUMBER_DAYA.RETUR_PELANGGAN, "ubah");
@@ -126,7 +139,6 @@ function FormRetur({ onSukses }: { onSukses: () => void }) {
     if (!alasan.trim()) return setGalat("Alasan retur wajib diisi.");
     setMemuat(true);
     setGalat(null);
-    setPesan(null);
     try {
       const res = await fetch("/api/retur", {
         method: "POST",
@@ -146,13 +158,7 @@ function FormRetur({ onSukses }: { onSukses: () => void }) {
         return;
       }
       const data = (await res.json()) as { nilai: number };
-      setPesan(`Retur tersimpan. Nilai ${rupiah.format(data.nilai)}.`);
-      setBarang(null);
-      setSumber([]);
-      setIdSumber("");
-      setJumlah("1");
-      setAlasan("");
-      onSukses();
+      onSukses(`Retur tersimpan. Nilai ${rupiah.format(data.nilai)}.`);
     } catch {
       setGalat("Tidak bisa menghubungi server.");
     } finally {
@@ -260,13 +266,6 @@ function FormRetur({ onSukses }: { onSukses: () => void }) {
           {galat}
         </p>
       )}
-      {pesan && (
-        <p className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">
-          <Ikon nama="centang" className="h-4 w-4 shrink-0" />
-          {pesan}
-        </p>
-      )}
-
       <button
         type="button"
         onClick={() => void simpan()}
@@ -282,20 +281,7 @@ function FormRetur({ onSukses }: { onSukses: () => void }) {
 
 function CariBarang({ onPilih }: { onPilih: (b: Barang) => void }) {
   const [q, setQ] = useState("");
-  const [hasil, setHasil] = useState<Barang[]>([]);
-
-  useEffect(() => {
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/barang?q=${encodeURIComponent(q.trim())}&limit=20`);
-        const data = (await res.json()) as { barang: Barang[] };
-        setHasil(data.barang);
-      } catch {
-        setHasil([]);
-      }
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [q]);
+  const { hasil, galat } = useCariBarang<Barang>(q);
 
   return (
     <section className="flex flex-col gap-2">
@@ -312,6 +298,11 @@ function CariBarang({ onPilih }: { onPilih: (b: Barang) => void }) {
           className="min-h-11 w-full rounded-lg border border-zinc-300 bg-white pl-9 pr-3 text-zinc-900"
         />
       </div>
+      {galat && (
+        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          {galat}
+        </p>
+      )}
       <div className="flex flex-col gap-1">
         {hasil
           .filter((b) => b.tipe !== "jasa")

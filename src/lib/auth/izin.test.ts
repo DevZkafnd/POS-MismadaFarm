@@ -23,9 +23,9 @@ const HARAPAN: Record<
   [SUMBER_DAYA.RETUR_PELANGGAN]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: V },
   [SUMBER_DAYA.RETUR_PEMASOK]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
   [SUMBER_DAYA.KASBON]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: V },
-  // Pengadaan (penerimaan/titip/belanja) & pengeluaran: hanya Pemilik.
-  [SUMBER_DAYA.PENERIMAAN]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
-  [SUMBER_DAYA.TITIP_JUAL]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
+  // Matriks laporan (T-5): kasir mencatat penerimaan, titip jual, dan pengeluaran.
+  [SUMBER_DAYA.PENERIMAAN]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: V },
+  [SUMBER_DAYA.TITIP_JUAL]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: V },
   [SUMBER_DAYA.CEK_STOK]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: V },
   // Master barang & harga: hanya Pemilik.
   [SUMBER_DAYA.MASTER_BARANG]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
@@ -33,7 +33,7 @@ const HARAPAN: Record<
   [SUMBER_DAYA.OPNAME]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
   [SUMBER_DAYA.OPNAME_SETUJUI]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
   [SUMBER_DAYA.HUTANG_PEMASOK]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
-  [SUMBER_DAYA.PENGELUARAN]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
+  [SUMBER_DAYA.PENGELUARAN]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: V },
   [SUMBER_DAYA.REKAP_HARIAN]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: V },
   [SUMBER_DAYA.PEMBATALAN]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
   [SUMBER_DAYA.LAPORAN]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
@@ -75,16 +75,11 @@ describe("turunan peta izin", () => {
     expect(peranYangBoleh(SUMBER_DAYA.PENJUALAN, AKSES.UBAH)).toEqual([PERAN.KASIR]);
   });
 
-  it("pengadaan (penerimaan, titip jual, belanja) & pengeluaran hanya untuk Pemilik", () => {
-    expect(peranYangBoleh(SUMBER_DAYA.PENERIMAAN, AKSES.UBAH)).toEqual([PERAN.PEMILIK]);
-    expect(peranYangBoleh(SUMBER_DAYA.TITIP_JUAL, AKSES.UBAH)).toEqual([PERAN.PEMILIK]);
+  it("penerimaan, titip jual, dan pengeluaran dicatat Pemilik maupun Kasir (T-5)", () => {
+    for (const s of [SUMBER_DAYA.PENERIMAAN, SUMBER_DAYA.TITIP_JUAL, SUMBER_DAYA.PENGELUARAN]) {
+      expect(peranYangBoleh(s, AKSES.UBAH)).toEqual([PERAN.PEMILIK, PERAN.KASIR]);
+    }
     expect(peranYangBoleh(SUMBER_DAYA.DAFTAR_BELANJA, AKSES.UBAH)).toEqual([PERAN.PEMILIK]);
-    expect(peranYangBoleh(SUMBER_DAYA.PENGELUARAN, AKSES.UBAH)).toEqual([PERAN.PEMILIK]);
-
-    expect(bolehLihat(PERAN.KASIR, SUMBER_DAYA.PENERIMAAN)).toBe(false);
-    expect(bolehLihat(PERAN.KASIR, SUMBER_DAYA.TITIP_JUAL)).toBe(false);
-    expect(bolehLihat(PERAN.KASIR, SUMBER_DAYA.DAFTAR_BELANJA)).toBe(false);
-    expect(bolehLihat(PERAN.KASIR, SUMBER_DAYA.PENGELUARAN)).toBe(false);
   });
 
   it("pembatalan hanya untuk Pemilik", () => {

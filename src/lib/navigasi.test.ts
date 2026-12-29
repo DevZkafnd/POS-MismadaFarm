@@ -30,14 +30,17 @@ const HARAPAN: Record<string, string[]> = {
     "/log",
     "/pengguna",
   ],
-  // Kasir: fokus jual — jual, riwayat, kasbon, retur, cek stok, rekap, notifikasi.
+  // Kasir: tugas harian di warung, termasuk menerima barang dan mencatat pengeluaran.
   [PERAN.KASIR]: [
+    "/penerimaan",
     "/barang",
+    "/titip",
     "/jual",
     "/transaksi",
     "/kasbon",
     "/retur",
     "/rekap",
+    "/keuangan",
     "/notifikasi",
   ],
 };
@@ -56,11 +59,11 @@ describe("menu sidebar per peran", () => {
     expect(bolehMenu(PERAN.KASIR, jual)).toBe(true);
   });
 
-  it("pengadaan & keuangan (Penerimaan, Titip Jual, Belanja, Keuangan) hanya untuk Pemilik", () => {
-    for (const href of ["/penerimaan", "/titip", "/belanja", "/keuangan"]) {
+  it("Penerimaan, Titip Jual, Keuangan tampil untuk Kasir (T-5); Belanja hanya Pemilik", () => {
+    for (const href of ["/penerimaan", "/titip", "/keuangan", "/belanja"]) {
       const menu = MENU.find((m) => m.href === href)!;
       expect(bolehMenu(PERAN.PEMILIK, menu)).toBe(true);
-      expect(bolehMenu(PERAN.KASIR, menu)).toBe(false);
+      expect(bolehMenu(PERAN.KASIR, menu)).toBe(href !== "/belanja");
     }
   });
 
