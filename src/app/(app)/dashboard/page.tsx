@@ -1,14 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import Ikon, { type NamaIkon } from "@/components/Ikon";
-import { izinkan } from "@/lib/auth/klien";
+import { izinkan, usePenggunaAktif } from "@/lib/auth/klien";
 import { SUMBER_DAYA, type TingkatAkses } from "@/lib/auth/izin";
 import { LABEL_PERAN, PERAN, type NamaPeran } from "@/lib/auth/peran";
 import { menuPerTahap } from "@/lib/navigasi";
-
-type Pengguna = { nama: string; username: string; peran: NamaPeran };
 
 /**
  * Layar utama. Dua bagian:
@@ -38,23 +35,14 @@ const AKSI_CEPAT: Record<NamaPeran, AksiCepat[]> = {
   [PERAN.PEMILIK]: [
     { href: "/penerimaan", judul: "Penerimaan Barang", ikon: "penerimaan", sumber: SUMBER_DAYA.PENERIMAAN, butuh: "ubah" },
     { href: "/barang", judul: "Cek Stok & Barang", ikon: "barang", sumber: SUMBER_DAYA.CEK_STOK },
+    { href: "/barang?tambah=1", judul: "Tambah Barang", ikon: "tambah", sumber: SUMBER_DAYA.MASTER_BARANG, butuh: "ubah" },
     { href: "/opname", judul: "Hitung Stok", ikon: "opname", sumber: SUMBER_DAYA.OPNAME, butuh: "ubah" },
     { href: "/laporan", judul: "Laporan", ikon: "laporan", sumber: SUMBER_DAYA.LAPORAN, butuh: "ubah" },
   ],
 };
 
 export default function HalamanDasbor() {
-  const [pengguna, setPengguna] = useState<Pengguna | null>(null);
-
-  useEffect(() => {
-    fetch("/api/auth/me")
-      .then(async (res) => {
-        if (!res.ok) return;
-        const data = (await res.json()) as { pengguna: Pengguna };
-        setPengguna(data.pengguna);
-      })
-      .catch(() => undefined);
-  }, []);
+  const { pengguna } = usePenggunaAktif();
 
   if (!pengguna) {
     return <p className="text-zinc-500">Memuat…</p>;

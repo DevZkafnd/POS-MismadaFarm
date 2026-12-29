@@ -4,6 +4,7 @@ import { SUMBER_DAYA } from "@/lib/auth/izin";
 import { requireIzin } from "@/lib/auth/rbac";
 import { barang, pelanggan, piutang, stokBatch } from "@/lib/db/schema";
 import { butuhDb, responsGalat } from "@/lib/http";
+import { tanggalJakarta } from "@/lib/waktu";
 
 /**
  * GET /api/notifikasi — stok ≤ minimum, hampir kedaluwarsa, kasbon jatuh tempo
@@ -12,10 +13,6 @@ import { butuhDb, responsGalat } from "@/lib/http";
  * Ambang kedaluwarsa default 3 hari (sesuai panduan; perlu konfirmasi pengelola).
  */
 const AMBANG_KEDALUWARSA_HARI = 3;
-
-function tanggalJakarta(d = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(d);
-}
 
 function tambahHari(tanggal: string, hari: number): string {
   const d = new Date(`${tanggal}T00:00:00Z`);

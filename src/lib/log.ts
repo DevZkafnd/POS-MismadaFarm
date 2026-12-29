@@ -6,7 +6,7 @@ import { logAktivitas } from "@/lib/db/schema";
  * Dipanggil dari setiap endpoint yang mengubah data (harga, barang, dst.).
  */
 export async function catatAktivitas(
-  db: Db,
+  db: Pick<Db, "insert">,
   data: { idPengguna: number; aksi: string; objek: string; detail?: string | null },
 ): Promise<void> {
   await db.insert(logAktivitas).values({

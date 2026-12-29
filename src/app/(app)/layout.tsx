@@ -5,15 +5,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import AntreanOffline from "@/components/AntreanOffline";
 import Ikon from "@/components/Ikon";
-import { LABEL_PERAN, type NamaPeran } from "@/lib/auth/peran";
+import { KonteksPengguna, type PenggunaAktif } from "@/lib/auth/klien";
+import { LABEL_PERAN } from "@/lib/auth/peran";
 import { menuPerTahap } from "@/lib/navigasi";
-
-export type PenggunaAktif = {
-  idPengguna: number;
-  nama: string;
-  username: string;
-  peran: NamaPeran;
-};
 
 export default function LayoutAplikasi({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -179,7 +173,9 @@ export default function LayoutAplikasi({ children }: { children: React.ReactNode
         </header>
 
         <AntreanOffline />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+          <KonteksPengguna value={penggunaAktif}>{children}</KonteksPengguna>
+        </main>
       </div>
 
       {/* Drawer — layar kecil */}
