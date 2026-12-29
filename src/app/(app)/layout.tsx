@@ -5,7 +5,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import AntreanOffline from "@/components/AntreanOffline";
 import Ikon from "@/components/Ikon";
-import { KonteksPengguna, type PenggunaAktif } from "@/lib/auth/klien";
+import {
+  bacaPenggunaTerakhir,
+  KonteksPengguna,
+  simpanPenggunaTerakhir,
+  type PenggunaAktif,
+} from "@/lib/auth/klien";
 import { LABEL_PERAN } from "@/lib/auth/peran";
 import { menuPerTahap } from "@/lib/navigasi";
 
@@ -22,15 +27,22 @@ export default function LayoutAplikasi({ children }: { children: React.ReactNode
       .then(async (res) => {
         if (batal) return;
         if (!res.ok) {
+          if (res.status === 401) simpanPenggunaTerakhir(null);
           router.replace("/login");
           return;
         }
         const data = (await res.json()) as { pengguna: PenggunaAktif };
+        simpanPenggunaTerakhir(data.pengguna);
         setPengguna(data.pengguna);
         setSiap(true);
       })
       .catch(() => {
-        if (!batal) router.replace("/login");
+        if (batal) return;
+        // Tidak ada sinyal: pakai identitas terakhir agar Jual tetap terbuka.
+        const terakhir = bacaPenggunaTerakhir();
+        if (!terakhir) return router.replace("/login");
+        setPengguna(terakhir);
+        setSiap(true);
       });
     return () => {
       batal = true;
@@ -39,6 +51,7 @@ export default function LayoutAplikasi({ children }: { children: React.ReactNode
 
   async function keluar() {
     await fetch("/api/auth/logout", { method: "POST" });
+    simpanPenggunaTerakhir(null);
     router.replace("/login");
   }
 

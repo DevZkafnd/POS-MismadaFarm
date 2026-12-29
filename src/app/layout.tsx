@@ -17,6 +17,7 @@ export const metadata: Metadata = {
   title: "POS Mismada Farm",
   description: "Aplikasi kasir dan pencatatan usaha Mismada Farm.",
   manifest: "/manifest.webmanifest",
+  icons: { apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "POS Mismada" },
 };
 
