@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { galatHargaBeli, galatHargaJual } from "@/lib/domain/harga";
 
 /**
  * Validasi data barang — dipakai bersama oleh endpoint API (Zod) dan skrip
@@ -62,6 +63,8 @@ const dataBarang = {
   satuan: z.string().trim().min(1, "Satuan wajib diisi"),
   stokMinimum: z.number().min(0, "Stok minimum tidak boleh negatif").default(0),
   cepatRusak: z.boolean().default(false),
+  /** Tidak dikirim = tidak diubah, supaya tanda favorit tidak lepas diam-diam. */
+  favorit: z.boolean().optional(),
 };
 
 export const skemaBarangBaru = z
@@ -81,6 +84,12 @@ export const skemaBarangBaru = z
   .refine((b) => b.tipe === "barang" || b.stokAwal === 0, {
     message: "Jasa tidak memakai stok",
     path: ["stokAwal"],
+  })
+  .superRefine((b, ctx) => {
+    const jual = galatHargaJual(b.tipe, b.hargaJualAktif);
+    if (jual) ctx.addIssue({ code: "custom", message: jual, path: ["hargaJualAktif"] });
+    const beli = galatHargaBeli(b.tipe, b.hargaBeliTerakhir);
+    if (beli) ctx.addIssue({ code: "custom", message: beli, path: ["hargaBeliTerakhir"] });
   });
 
 /**

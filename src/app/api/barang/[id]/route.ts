@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
 import { requireIzin } from "@/lib/auth/rbac";
+import { tolakLiniUmum } from "@/lib/db/lini";
 import { barang } from "@/lib/db/schema";
 import { bacaJson, butuhDb, GalatHttp, responsGalat } from "@/lib/http";
 import { catatAktivitas } from "@/lib/log";
@@ -29,6 +30,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     if (!lama) throw new GalatHttp(404, "barang_tidak_ada", "Barang tidak ditemukan.");
 
     await tolakBarcodeGanda(db, isi.kodeBarcode ?? null, idBarang);
+    await tolakLiniUmum(db, isi.idLini);
 
     const baru = {
       kodeBarcode: isi.kodeBarcode ?? null,
@@ -37,6 +39,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       satuan: isi.satuan,
       stokMinimum: String(isi.stokMinimum),
       cepatRusak: isi.cepatRusak,
+      favorit: isi.favorit ?? lama.favorit,
     };
     await db.update(barang).set(baru).where(eq(barang.idBarang, idBarang));
 
@@ -53,7 +56,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       detail: perubahan.join("; ") || "tidak ada perubahan",
     });
 
-    return Response.json({ barang: { idBarang, ...baru } });
+    return Response.json({ barang: { idBarang, ...baru, stokMinimum: isi.stokMinimum } });
   } catch (galat) {
     return responsGalat(galat);
   }

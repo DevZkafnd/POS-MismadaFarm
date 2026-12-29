@@ -11,7 +11,7 @@ export async function tolakBarcodeGanda(
 ): Promise<void> {
   if (!kode) return;
   const [ada] = await db
-    .select({ nama: barang.namaBarang })
+    .select({ nama: barang.namaBarang, aktif: barang.aktif })
     .from(barang)
     .where(
       and(
@@ -21,6 +21,11 @@ export async function tolakBarcodeGanda(
     )
     .limit(1);
   if (ada) {
-    throw new GalatHttp(409, "barcode_terpakai", `Barcode ${kode} sudah dipakai: ${ada.nama}.`);
+    const keterangan = ada.aktif ? "" : " (barang nonaktif)";
+    throw new GalatHttp(
+      409,
+      "barcode_terpakai",
+      `Barcode ${kode} sudah dipakai: ${ada.nama}${keterangan}.`,
+    );
   }
 }
