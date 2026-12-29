@@ -264,7 +264,7 @@ Dipakai: A.
 6. Batasi percobaan PIN dan putuskan sesi akun yang dinonaktifkan; sekarang sesi itu bertahan sampai 12 jam (NFR-03).
 7. ~~Tombol favorit~~: selesai di putaran 2.
 8. Antrean luring berhenti di kiriman pertama yang ditolak server.
-9. PIN akun awal `123456` tertulis di dokumentasi repo. Pastikan PIN produksi sudah diganti.
+9. PIN bawaan sudah dihapus dari dokumen (29 Desember 2026); PIN diatur oleh pemilik lewat Kelola Pengguna.
 10. **Opname oleh Kasir.** Skenario demo pada brief menyebut "opname oleh kasir", tetapi matriks final memberi Kasir X. Yang
     dipakai matriks. Mohon tetapkan mana yang benar.
 11. Penjualan barang yang harganya masih Rp 0 belum dicegah di layar Jual, supaya kasir tidak terhenti sebelum datanya

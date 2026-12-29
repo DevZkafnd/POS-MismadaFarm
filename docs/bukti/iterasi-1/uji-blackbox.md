@@ -1,7 +1,7 @@
 # Uji Fungsional Awal — Iterasi 1 (Minggu Coding 2 / CAPST-38)
 
 Tanggal uji: 2026-11-19
-Lingkungan: `next dev` lokal, PostgreSQL 18 (`mismada_farm`), akun uji PIN `123456`
+Lingkungan: `next dev` lokal, PostgreSQL 18 (`mismada_farm`), akun uji (PIN diatur oleh pemilik lewat Kelola Pengguna)
 Perkakas: `curl.exe` (uji HTTP) + `psql.exe` (verifikasi basis data) + `npm test` (Vitest)
 
 > Catatan: uji pindai kamera (U-02/U-03) baru diverifikasi pada tingkat fungsi pencocokan
@@ -10,7 +10,7 @@ Perkakas: `curl.exe` (uji HTTP) + `psql.exe` (verifikasi basis data) + `npm test
 
 | ID | FR/BR | Langkah | Hasil diharapkan | Hasil aktual | Status |
 |---|---|---|---|---|---|
-| U-01 | FR-01 | Login satu per satu sebagai pemilik, penerus, kasir (PIN 123456) | Ketiganya bisa masuk, sesi tersimpan di cookie httpOnly | Ketiganya mendapat `pengguna` + cookie sesi | Lulus |
+| U-01 | FR-01 | Login satu per satu sebagai pemilik, penerus, kasir (PIN akun uji) | Ketiganya bisa masuk, sesi tersimpan di cookie httpOnly | Ketiganya mendapat `pengguna` + cookie sesi | Lulus |
 | U-02 | F02 / FR-02 | Cocokkan barcode terdaftar (`8991000000001`) lewat fungsi `cocokkanBarcode` | Barang ditemukan | `{ jenis: "ditemukan", barang: Beras … }` | Lulus (unit test) |
 | U-03 | F02 | Cocokkan barcode tak terdaftar (`0000000000000`) | Pesan jelas, barang **tidak** ditambah otomatis | `{ jenis: "tidak_ditemukan" }`, pesan "belum terdaftar. Cari manual…" | Lulus (unit test) |
 | U-04 | F03 / FR-03 | Penjualan tunai 2 item (scan 2×Beras + manual 1×Plastik), bayar Rp200.000 | Transaksi tersimpan, total Rp134.000, kembalian Rp66.000 | `total=134000`, `kembalian=66000`, `ulangan=false` | Lulus |

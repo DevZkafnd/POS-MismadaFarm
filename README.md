@@ -404,8 +404,7 @@ Screenshot nyata untuk Gambar 4.22 tersimpan di: `docs/bukti/iterasi-3/` `[PERLU
 | Jadwal cadangan (backup) basis data | `[PERLU DIISI]` |
 | Nomor Lampiran | `[PERLU DIISI]` |
 
-Catatan: PIN default ketiga akun uji = `123456` (dihasilkan oleh skrip seed, **di-hash**
-sebelum disimpan). Nilai PIN **tidak** ditulis di README ini sesuai permintaan. Rincian
+Catatan: PIN diatur oleh pemilik lewat Kelola Pengguna. PIN **di-hash** sebelum disimpan, dan nilainya tidak ditulis di repo. Rincian
 pemasangan lengkap ada di [konfigurasi.md](file:///d:/projekan/POS%20mismada%20farm/docs/konfigurasi.md).
 
 ---

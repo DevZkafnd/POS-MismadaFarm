@@ -34,7 +34,7 @@ npm run seed         # 5 lini, 3 peran, 3 akun, 121 barang
 ```
 
 Variabel lingkungan tersedia pada `.env.local` (`DATABASE_URL`, `SESSION_SECRET`).
-Akun uji (PIN default `123456`): `pemilik` (Pemilik), `penerus` (Penerus Usaha), `kasir` (Kasir).
+Akun uji (PIN diatur oleh pemilik lewat Kelola Pengguna): `pemilik` (Pemilik), `penerus` (Penerus Usaha), `kasir` (Kasir).
 
 ---
 
