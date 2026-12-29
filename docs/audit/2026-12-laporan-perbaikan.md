@@ -1,8 +1,16 @@
-# Laporan Perbaikan — Umpan Balik Desember 2026
+# Laporan Perbaikan — Desember 2026
 
-Tanggal: 29 Desember 2026. Cabang: `fix/umpan-balik-desember-2026` (belum digabung, belum dideploy).
-Kondisi awal: `2026-12-audit-kesesuaian.md`. Tidak ada perubahan skema dan tidak ada trigger yang disentuh. Basis data
-produksi tidak diubah; semua uji memakai PostgreSQL lokal.
+Tanggal: 29 Desember 2026. Kondisi awal: `2026-12-audit-kesesuaian.md`.
+
+| Putaran | Isi | Cabang | Keadaan |
+|---|---|---|---|
+| 1 | Umpan balik kasir: K-01, K-02, T-1 s.d. T-7 | `fix/umpan-balik-desember-2026` | Sudah di `main` (`8fd6a55`) |
+| 2 | Uji aplikasi live: D-01 s.d. D-12 | `fix/uji-live-29-desember-2026` | **Belum digabung, belum dideploy** |
+
+Putaran 2 menambah kolom lewat migrasi yang bisa dibatalkan. Keempat trigger tidak disentuh. Basis data produksi tidak
+diubah; semua uji memakai PostgreSQL lokal.
+
+**Migrasi harus dijalankan di produksi sebelum putaran 2 dideploy.** Urutannya di `docs/operasional/persiapan-demo.md`.
 
 **Yang belum terbukti:** kecepatan pindai di HP Android asli. Angka di bagian 5 berasal dari komputer dengan kamera
 tiruan. K-01 baru boleh dinyatakan selesai setelah daftar periksa bagian 7 diisi kasir.
@@ -31,7 +39,24 @@ Hanya baris yang berubah atau belum penuh. Baris lain sudah "Sesuai" sejak audit
 
 \* Dengan dua peran; lihat 6.1.
 
-| Matriks hak akses | Kasir sebelum | Kasir sesudah | Bukti |
+Putaran 2 (sebelum = `main` pada `8fd6a55`):
+
+| Kode | Sebelum | Sesudah | Bukti |
+|---|---|---|---|
+| FR-01, matriks Penjualan | Tidak sesuai | Sesuai | `lib/auth/izin.ts`, `dashboard/page.tsx`, `jual/page.tsx` (U-32, U-43, U-56) |
+| FR-02 | Sebagian | Sesuai | `barang.favorit`, `api/barang/[id]/route.ts` (U-45, U-55) |
+| FR-03, BR-02 | Sebagian | Sesuai | `jual/page.tsx` `JalurFavorit` (U-45, U-56) |
+| FR-04, BR-01 | Sebagian | Sesuai | `lib/domain/harga.ts`, `lib/validasi/barang.ts` (U-47, U-57) |
+| FR-08 | Sebagian | Sesuai | `api/notifikasi/route.ts`, `lib/angka.ts` (U-46, U-58) |
+| FR-12, BR-10 | Sebagian | Sesuai | `lib/domain/lini.ts`, `api/lini/route.ts` (U-51, U-58) |
+| FR-13, BR-09 | Server sesuai, label salah | Sesuai | `rekap/page.tsx` (U-50, U-59) |
+| FR-14 | Sebagian | Sesuai | `api/laporan/route.ts`, `laporan/page.tsx`, `lib/domain/ekspor.ts` (U-49) |
+| FR-18, NFR-05 | Sebagian | Sesuai di komputer | `(app)/layout.tsx`, `manifest.webmanifest` (U-54, U-60); pemasangan di Android belum diuji |
+| FR-09, FR-16, BR-04, BR-07 | Sebagian | Sebagian | Tidak berubah, lihat 6.2 |
+
+Matriks final dua peran: semua baris kini cocok di server dan menu (U-32, `navigasi.test.ts`).
+
+| Matriks hak akses (putaran 1) | Kasir sebelum | Kasir sesudah | Bukti |
 |---|---|---|---|
 | Penerimaan barang | 403, menu tidak ada | V | U-20, U-32, U-38 |
 | Titip jual | 403, menu tidak ada | V | U-32 |
@@ -47,11 +72,29 @@ Hanya baris yang berubah atau belum penuh. Baris lain sudah "Sesuai" sejak audit
 | K-02 | Satu-satunya isian "stok" pada form adalah Stok Minimum, dan Hitung Stok menunggu persetujuan tanpa memberi tahu. Keduanya menghasilkan stok 0 | Isian "Stok sekarang di warung" membuat batch dalam satu transaksi; Stok Minimum diberi nama ulang; Hitung Stok menampilkan pesan dan langsung menawarkan Setujui; tautan "Isi stok"; data luring ditandai | `35f0842`, `c8b3729` | U-15 s.d. U-18, U-24, U-37, U-40 | Diperbaiki |
 | T-1 | Balasan galat `/api/barang` dibaca seperti data, sehingga seluruh layar runtuh | Semua balasan diperiksa; pesan galat tampil; layar cadangan "Coba Lagi". Hitung Stok, Retur, dan Keuangan punya pola yang sama dan ikut diperbaiki | `c8b3729`, `0c3a696` | U-20, U-38, U-39 | Diperbaiki |
 | T-2 | Tidak ada cara mengubah barang setelah dibuat | Ubah Barang dengan isian barcode dan tombol Pindai; barcode ganda ditolak dengan menyebut nama barangnya | `35f0842` | U-18, U-37 | Diperbaiki |
-| T-3 | Permintaan perubahan peran | Tidak dikerjakan, hanya usulan | — | — | Lihat 6.1 |
+| T-3 | Permintaan perubahan peran | Dua peran ditetapkan final oleh pemilik usaha. Dibuktikan: akun Pemilik bisa lebih dari satu; ubah harga, persetujuan opname, dan pembatalan tercatat; pembatalan wajib alasan | — (tanpa perubahan kode) | U-29, U-44 | Selesai |
 | T-4 | Tombol kecil di sudut | Tombol besar "Tambah Barang Baru" di Stok, dan pintasan di Beranda Pemilik | `35f0842`, `c8b3729` | U-37 | Diperbaiki |
 | T-5 | Commit `cfceb06` mencabut hak Kasir | Hak dikembalikan sesuai matriks, di server dan menu | `0c3a696` | U-20, U-32, U-38 | Diperbaiki |
 | T-6 | Tombol bergantung pada permintaan kedua ke server (tidak muncul bila lambat), dan tidak ada pesan sukses | Peran diambil sekali untuk seluruh aplikasi; pesan "tercatat, sisa Rp…"; baris dikunci saat bayar | `2d5eb28`, `c8b3729` | U-22, U-23, U-41 | Diperbaiki |
 | T-7 | 7 kerentanan; cadangan belum pernah teruji | 0 kerentanan; HTTPS produksi diperiksa; panduan dan uji pulihkan lokal lulus | `9dcc97a`, `a174ece` | U-42, `docs/operasional/backup-restore.md` | Diperbaiki; cadangan **produksi** belum dijalankan |
+| D-01 | Izin `PENJUALAN` Pemilik hanya "lihat" | Izin menjadi "ubah"; menu dan pintasan Jual Barang tampil; layar Jual yang sama dengan Kasir | `e7e64ee` | U-32, U-43, U-56 | Diperbaiki |
+| D-02 | Kolom favorit pernah dihapus | Kolom `favorit`; tab Favorit bertombol 112 px (≥ 10 mm); ditandai dari Ubah Barang; Katalog menjadi pencarian di dalam tab | `9f915eb`, `87025d2`, `e7e64ee` | U-45, U-55, U-56 | Diperbaiki |
+| D-03 | Data, bukan kode | Kode sudah mendukung lebih dari satu Pemilik | — | U-44 | **Menunggu** pengaktifan akun oleh pemilik |
+| D-04 | Kolom NUMERIC terbaca sebagai teks `"15.000"` | API mengirim angka; satu `formatJumlah` di semua layar | `040aa3a`, `87025d2` | U-46, U-58 | Diperbaiki |
+| D-05 | Harga beli 0 diterima dan dihitung sebagai laba 100% | Wajib diisi untuk barang; peringatan bila janggal; saringan di Cek Stok; laporan dan ekspor menandai laba belum akurat | `87025d2`, `d9d3639` | U-47, U-48, U-49, U-57 | Kode diperbaiki; **data lama menunggu diisi** |
+| D-06 | Harga jual 0 diterima | Ditolak untuk barang (jasa boleh) di Tambah Barang dan Ubah Harga; saringan "Harga jual Rp 0" | `87025d2` | U-47, U-48, U-57 | Kode diperbaiki; **data lama menunggu diisi** |
+| D-07 | Tidak ada cara menonaktifkan data | Kolom `aktif`; baris nonaktif tidak tampil dan tidak dihitung; skrip dan langkah disiapkan | `9f915eb`, `b8dba7d`, `dcf6a86` | U-52 | **Skrip belum dijalankan** |
+| D-08 | Label "(opsional)" keliru; server sudah menolak | Label "(wajib bila ada selisih)"; tombol Simpan & Kunci memeriksa lebih dulu | `da3f045` | U-31, U-50, U-59 | Diperbaiki |
+| D-09 | Lini Umum tidak pernah dibuat | Dibuat lewat migrasi; hanya untuk pengeluaran; ditolak untuk barang dan penjualan; hanya di konsolidasi | `9f915eb`, `a345c40` | U-51, U-58 | Diperbaiki |
+| D-10 | Tidak ada spasi antara nama dan label | Badge "Jasa" terpisah | `87025d2` | U-57 | Diperbaiki |
+| D-11 | Data lama sebelum K-02 | Tidak ada perubahan kode; jumlahnya dihitung `npm run daftar:harga-kosong` | — | U-15 | **Menunggu** Hitung Stok oleh pemilik |
+| D-12 | Manifest hanya memuat SVG; saat luring aplikasi dialihkan ke halaman masuk | Ikon PNG 192 dan 512, maskable, `apple-touch-icon`; saat tanpa sinyal memakai identitas terakhir (nama dan peran saja), dihapus saat keluar. `sw.js` tidak diubah | `66766ca` | U-54, U-60 | Lulus di komputer; **menunggu uji HP** |
+
+Pemindai pada Tambah/Ubah Barang memakai komponen kamera yang sama dengan layar Jual (`KameraPemindai`), jadi P5 tidak
+butuh perubahan.
+
+Catatan D-05, D-06, D-11: angka "dari 200 barang" kemungkinan terlalu kecil. Daftar dibatasi 200 baris dan versi lama
+menampilkannya sebagai jumlah total. Kini tertulis "Tampil 200 dari N barang".
 
 Catatan K-02: cara mana yang dipakai kasir saat menemukan stok 0 tidak diketahui pasti. Kedua cara di atas terbukti
 menghasilkan stok 0 pada versi lama. Barang yang **sudah terlanjur** 0 di produksi perlu diisi lewat Hitung Stok atau
@@ -91,28 +134,50 @@ HTTPS produksi: `https` membalas 200 dengan HSTS, `http` dialihkan (308), dan AP
 | U-40 | Hitung Stok sampai disetujui di layar | Ada pesan "stok BELUM berubah"; lalu berubah | Lulus |
 | U-41 | Kasir mencatat cicilan lalu melunasi | "Sisa Rp 6.000", lalu "Kasbon lunas" | Lulus |
 | U-42 | Ekspor laporan ke Excel | Berkas `.xlsx` bisa dibuka dan berisi | Lulus |
+| U-43 | Pemilik menjual tunai dan kasbon, menerima pelunasan, mencatat retur | Berhasil; riwayat dan log atas nama Pemilik | Lulus |
+| U-44 | Akun Pemilik kedua mengubah harga, menyetujui opname, membatalkan | Semua tercatat atas namanya; batal tanpa alasan ditolak | Lulus |
+| U-45 | Tandai dan lepas favorit; form lama menyimpan; Kasir mencoba | Bawaan tidak favorit; tanda tidak lepas sendiri; Kasir 403 | Lulus |
+| U-46 | Jumlah `"15.000"` dari basis data | Tampil "15"; API mengirim angka | Lulus |
+| U-47 | Harga Rp 0 di Tambah Barang, Ubah Harga, Penerimaan; jasa Rp 0 | Barang ditolak, jasa diterima; harga janggal hanya diperingatkan | Lulus |
+| U-48 | Saringan "Harga beli kosong" dan "Harga jual Rp 0" | Daftar tepat; Kasir 403 | Lulus |
+| U-49 | Laporan dengan barang tanpa harga beli, termasuk ekspor | Margin tidak ditampilkan, ada tanda "belum akurat" | Lulus |
+| U-50 | Kunci rekap berselisih dengan keterangan kosong atau spasi | Ditolak | Lulus |
+| U-51 | Pengeluaran lini Umum; barang dan penjualan lini Umum | Masuk konsolidasi, tidak di tabel per lini; barang dan penjualan ditolak | Lulus |
+| U-52 | Data QA dinonaktifkan | Hilang dari daftar, rekap, laporan; baris tetap ada | Lulus |
+| U-53 | Migrasi dibatalkan, dipasang, diulang | Kolom kembali seperti semula; trigger utuh | Lulus |
+| U-54 | Ikon pada manifest | Ada 192, 512, maskable; ukuran berkas sesuai | Lulus |
+| U-55 | Layar: Pemilik menandai favorit | Badge "Favorit" muncul | Lulus |
+| U-56 | Layar: Pemilik menjual dari Beranda lewat Favorit | Satu ketukan menambah satu; tersimpan atas nama Pemilik | Lulus |
+| U-57 | Layar: harga kosong, harga janggal, badge Jasa, saringan | Pesan tampil; saringan tidak ada di akun Kasir | Lulus |
+| U-58 | Layar: Notifikasi, Daftar Belanja, pilihan lini | "sisa 48 / min 60 pcs"; Umum hanya di Pengeluaran | Lulus |
+| U-59 | Layar: Simpan & Kunci dengan selisih tanpa keterangan | Ditolak dengan pesan | Lulus |
+| U-60 | Layar: mode pesawat, muat ulang Jual, jual, lalu sambung lagi | Jual terbuka; penjualan masuk antrean, lalu stok berkurang | Lulus (sinyal diputus tiruan) |
 
-U-13 (Kasir ditolak mencatat penerimaan) **tidak berlaku lagi** karena T-5. U-15 s.d. U-31 juga lulus di PostgreSQL 17
-sungguhan, bukan hanya PGlite. Bukti layar: `docs/bukti/iterasi-2/`.
+U-13 (Kasir ditolak mencatat penerimaan) **tidak berlaku lagi** karena T-5. U-15 s.d. U-32 dan U-43 s.d. U-54 juga lulus di
+PostgreSQL 17 sungguhan, bukan hanya PGlite. Bukti layar: `docs/bukti/iterasi-2/` dan `iterasi-3/`.
+
+Migrasi juga dicoba pada salinan basis data lokal berisi 136 barang dan 30 transaksi: coba, simpan, ulang, batal, pasang
+lagi; jumlah data tidak berubah. Kode **lama** (`8fd6a55`) lulus 93 tes integrasinya di atas skema baru, jadi aman
+menjalankan migrasi sebelum deploy.
 
 Menjalankan ulang:
 
 ```powershell
-npm test                                   # U-15 s.d. U-32, tanpa server basis data
-# U-33 s.d. U-42: server lokal dengan basis data uji lokal
+npm test                                   # U-15 s.d. U-32 dan U-43 s.d. U-54, tanpa server basis data
+# U-33 s.d. U-42 dan U-55 s.d. U-60: server lokal dengan basis data uji lokal
 $env:E2E_BASE_URL="http://localhost:3100"; $env:E2E_PIN="<PIN akun uji>"
 npm run test:e2e -- --project=ponsel-360x640
 ```
 
 ## 4. Hasil perintah
 
-| Perintah | Sebelum | Sesudah |
-|---|---|---|
-| `npm test` | 23 berkas, 239 lulus | 27 berkas, 352 lulus, 0 gagal |
-| `npm run test:e2e` | Tidak ada | 10 lulus, 0 gagal |
-| `npm run build` | Berhasil | Berhasil |
-| `npm audit` | 7 (5 sedang, 2 tinggi) | 0 |
-| `npx eslint src` | 2 galat | 2 galat yang sama (`pengguna/page.tsx`, `transaksi/page.tsx`), tidak disentuh |
+| Perintah | Awal | Sesudah putaran 1 | Sesudah putaran 2 |
+|---|---|---|---|
+| `npm test` | 23 berkas, 239 lulus | 27 berkas, 352 lulus | 28 berkas, 365 lulus, 0 gagal |
+| `npm run test:e2e` | Tidak ada | 10 lulus | 16 lulus, 0 gagal |
+| `npm run build` | Berhasil | Berhasil | Berhasil |
+| `npm audit` | 7 (5 sedang, 2 tinggi) | 0 | 0 |
+| `npx eslint .` | 2 galat | 2 galat | 2 galat yang sama (`pengguna/page.tsx`, `transaksi/page.tsx`), tidak disentuh |
 
 ## 5. Waktu kamera dan pembacaan
 
@@ -120,7 +185,7 @@ Diukur di komputer (Chromium, video EAN-13 1280×720 yang tajam, pembaca ZXing d
 
 | Ukuran | Target | Hasil di komputer | Di HP kasir |
 |---|---|---|---|
-| Kamera siap | < 1.500 ms | 135–215 ms | Belum diukur |
+| Kamera siap | < 1.500 ms | 123–215 ms | Belum diukur |
 | Terbaca setelah kamera siap | < 1.000 ms | 103–118 ms | Belum diukur |
 
 Angka ini membuktikan alurnya tidak menambah jeda, **bukan** bahwa HP kasir akan secepat itu: HP lebih lambat, kamera
@@ -137,6 +202,9 @@ Repositori sudah memakai dua peran sejak commit `fdfe086`, dan penanggung jawab 
 29 Desember 2026. Karena itu Pemilik memegang wewenang pengelola, dan larangan opname untuk Pemilik pada matriks tidak
 diterapkan; bila diterapkan, tidak ada akun yang bisa menjalankan opname.
 
+**Ditetapkan final oleh pemilik usaha.** Tabel di bawah hanya arsip pertimbangan. Untuk memisahkan pencatat dan penyetuju
+opname, cukup aktifkan akun Pemilik kedua.
+
 Pilihan bila ingin berubah:
 
 | Pilihan | Perubahan | Untung/rugi |
@@ -145,7 +213,7 @@ Pilihan bila ingin berubah:
 | B. Nama peran bisa diatur | Kolom label pada `peran`; kode tetap memakai nama tetap | Perubahan kecil; hak tidak berubah |
 | C. Wewenang pengelola bisa diberikan ke lebih dari satu akun | Kolom `pengguna.wewenang_pengelola`, dan izin dihitung dari peran + wewenang | Sesuai spesifikasi awal dan memisahkan pencatat dari penyetuju; perlu migrasi dan uji ulang U-32 |
 
-Saran: A sekarang, C bila nanti ada orang kedua yang ikut mengelola.
+Dipakai: A.
 
 ### 6.2 Usulan lain (tidak dikerjakan)
 
@@ -156,24 +224,37 @@ Saran: A sekarang, C bila nanti ada orang kedua yang ikut mengelola.
 4. Batasi jumlah retur sesuai jumlah yang dibeli (FR-09).
 5. Pembatalan dan retur barang titipan: kembalikan sebagai titipan dan kurangi kewajibannya (BR-07).
 6. Batasi percobaan PIN dan putuskan sesi akun yang dinonaktifkan; sekarang sesi itu bertahan sampai 12 jam (NFR-03).
-7. Tombol favorit (FR-03/BR-02): kembalikan, atau ubah spesifikasinya menjadi Katalog.
-8. Membuka aplikasi saat luring mengarahkan ke halaman masuk, dan antrean luring berhenti di kiriman pertama yang
-   ditolak server.
+7. ~~Tombol favorit~~: selesai di putaran 2.
+8. Antrean luring berhenti di kiriman pertama yang ditolak server.
 9. PIN akun awal `123456` tertulis di dokumentasi repo. Pastikan PIN produksi sudah diganti.
+10. **Opname oleh Kasir.** Skenario demo pada brief menyebut "opname oleh kasir", tetapi matriks final memberi Kasir X. Yang
+    dipakai matriks. Mohon tetapkan mana yang benar.
+11. Penjualan barang yang harganya masih Rp 0 belum dicegah di layar Jual, supaya kasir tidak terhenti sebelum datanya
+    dilengkapi.
+12. Barang bonus dengan harga beli Rp 0 kini ditolak di Penerimaan. Perlu jalur khusus bila sering terjadi.
+13. Ketukan Favorit disimpan sebagai jalur `katalog`. Memisahkannya perlu mengubah aturan kolom `jalur_input`.
 
 ### 6.3 Yang perlu ditulis ulang di Laporan Akhir
 
 Naskah Laporan Akhir tidak ada di repositori, jadi nomor di bawah mengikuti brief.
 
-- **Tabel 4.9 (peran dan hak akses):** dua peran, Pemilik memegang wewenang pengelola; Kasir V untuk penerimaan, titip
+- **Tabel 4.9 (peran dan hak akses):** dua peran, Pemilik memegang wewenang pengelola dan boleh menjual (V); Kasir V untuk penerimaan, titip
   jual, dan pengeluaran. Sebutkan bahwa Pemilik boleh opname dan alasannya.
 - **Tabel 6.7 (umpan balik dan tindak lanjut):** pakai tabel bagian 2. Tulis K-01 "menunggu uji HP" sampai bagian 7 terisi.
-- **Lampiran H:** tambahkan U-15 s.d. U-42 ke Tabel H.4 dan tandai U-13 tidak berlaku. Jumlah tes menjadi 352.
-- Bagian yang menyebut favorit atau `@zxing/browser`: favorit menjadi Katalog; pustaka cadangan menjadi `@zxing/library`.
+- **Lampiran H:** tambahkan U-15 s.d. U-60 ke Tabel H.4 dan tandai U-13 tidak berlaku. Jumlah tes menjadi 365,
+  ditambah 16 uji layar.
+- Tiga jalur input: Pindai Barcode, **Favorit**, Harga Manual. Katalog adalah pencarian di dalam Favorit.
+- Bagian yang menyebut `@zxing/browser`: pustaka cadangan menjadi `@zxing/library`.
+- ERD dan kamus data: `barang.favorit`; kolom `aktif` pada barang, pemasok, pelanggan, pengeluaran; lini Umum.
 - Skor SUS 55,0 belum berubah; ukur ulang setelah kasir memakai versi baru.
 
 ### 6.4 Asumsi
 
+- "Beli < 20% dari jual" memakai batas tepat: 20% belum diperingatkan.
+- Ubah Barang tidak memuat harga, jadi barang lama berharga Rp 0 tetap bisa diubah datanya, disertai pemberitahuan.
+- Penerimaan mewajibkan harga beli saja; harga jual tidak bisa diubah Kasir, jadi tidak menghalangi penerimaan.
+- Kolom `aktif` ditambahkan karena Langkah 4 meminta data QA dinonaktifkan tanpa dihapus.
+- Item Harga Manual juga ditandai di laporan karena harga belinya tidak diketahui.
 - Ukuran layar uji 360 px; tanggal usaha memakai WIB.
 - Barcode sama yang tetap di depan kamera dihitung satu kali; jauhkan lalu dekatkan lagi untuk menambah jumlah.
 - Kode yang tidak terdaftar harus terbaca dua kali berturut-turut agar salah baca tersaring.
@@ -197,3 +278,10 @@ HP: ____________ Versi Android: ______ Penguji: ____________ Tanggal: __________
 | 8 | Kasir: Kasbon, Catat Bayar sebagian lalu Lunasi | Pesan sisa, lalu "Kasbon lunas" | |
 | 9 | Tolak izin kamera, lalu ketik barcode | Ada petunjuk izin, barang tetap bisa dimasukkan | |
 | 10 | Bila ada pemindai Bluetooth: pindai tanpa mengetuk layar | Barang masuk keranjang | |
+| 11 | Pemilik: tandai 3 barang Favorit. Kasir: Jual, Favorit, ketuk masing-masing | Satu ketukan menambah satu; tombol mudah ditekan | |
+| 12 | Pemilik: Jual Barang dari Beranda, lalu buka Riwayat Transaksi | Tercatat atas nama Pemilik | |
+| 13 | Chrome: menu ⋮, "Instal aplikasi" | Ikon hijau "M" muncul di layar utama, tidak terpotong | |
+| 14 | Buka dari ikon itu | Layar penuh tanpa bilah alamat (`standalone`) | |
+| 15 | Saat ada sinyal buka Jual dan tab Favorit. Nyalakan mode pesawat, tutup aplikasi, buka lagi, masuk ke Jual | Jual terbuka; barang favorit tampil | |
+| 16 | Masih mode pesawat: jual satu barang tunai, lalu matikan mode pesawat | Tersimpan di antrean, lalu terkirim; stok berkurang satu | |
+| 17 | Rekap Kas dengan selisih, kosongkan keterangan, tekan Simpan & Kunci | Ditolak dengan pesan | |

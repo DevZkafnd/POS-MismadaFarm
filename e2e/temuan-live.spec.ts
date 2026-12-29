@@ -163,9 +163,14 @@ test("U-60 D-12: tanpa sinyal, Jual tetap terbuka dan penjualan masuk antrean", 
   const tombol = kasir.getByRole("region", { name: "Favorit", exact: true }).getByRole("button", { name: new RegExp(FAVORIT) });
   await expect(tombol).toBeVisible();
 
+  await kasir.goto("/dashboard");
+  await expect(kasir.getByText("Aksi cepat")).toBeVisible();
+
   await kasir.context().setOffline(true);
   try {
+    // Seperti membuka dari ikon: mulai di Beranda, lalu ke Jual.
     await kasir.reload();
+    await kasir.getByRole("main").getByRole("link", { name: /Jual Barang/ }).first().click();
     await expect(kasir).toHaveURL(/\/jual/);
     await kasir.getByRole("button", { name: "Favorit", exact: true }).click();
     await tombol.click();
