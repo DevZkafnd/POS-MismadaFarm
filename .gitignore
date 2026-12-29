@@ -46,6 +46,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# cadangan basis data: memuat data pribadi pelanggan dan hash PIN
+/cadangan/
+*.dump
+
 # artefak uji black-box lokal (tidak di-commit)
 /.uji/
 /cookies.txt
