@@ -26,3 +26,16 @@ export function peringatanHarga(hargaJual: number, hargaBeli: number): string | 
   }
   return null;
 }
+
+/** Peringatan per barang di Penerimaan. Harga jual hanya bisa diubah Pemilik, jadi tidak menghalangi. */
+export function peringatanPenerimaan(
+  tipe: string,
+  hargaJual: number,
+  hargaBeli: number,
+): string | null {
+  if (tipe !== "barang") return null;
+  if (!(hargaJual > 0)) {
+    return "Harga jual barang ini masih Rp 0. Minta Pemilik mengisinya di Cek Stok & Barang sebelum dijual.";
+  }
+  return peringatanHarga(hargaJual, hargaBeli);
+}
