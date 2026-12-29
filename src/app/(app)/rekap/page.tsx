@@ -249,10 +249,11 @@ function FormRekap({ onSukses }: { onSukses: (pesan: string) => void }) {
           </p>
         )}
 
-        <label className="text-sm font-medium text-zinc-700">
-          Keterangan selisih{perluKeterangan ? " (wajib)" : " (opsional)"}
+        <label htmlFor="keterangan-selisih" className="text-sm font-medium text-zinc-700">
+          Keterangan selisih (wajib bila ada selisih)
         </label>
         <textarea
+          id="keterangan-selisih"
           value={keterangan}
           onChange={(e) => setKeterangan(e.target.value)}
           disabled={terkunci}
@@ -282,7 +283,13 @@ function FormRekap({ onSukses }: { onSukses: (pesan: string) => void }) {
             </button>
             <button
               type="button"
-              onClick={() => setKonfirmasiKunci(true)}
+              onClick={() => {
+                if (perluKeterangan && keterangan.trim() === "") {
+                  return setGalatForm("Ada selisih. Isi keterangannya dulu sebelum dikunci.");
+                }
+                setGalatForm(null);
+                setKonfirmasiKunci(true);
+              }}
               disabled={menyimpan}
               className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
             >
