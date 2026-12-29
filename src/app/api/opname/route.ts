@@ -7,6 +7,7 @@ import { bulatTiga, hitungSelisihOpname, perluAlasan } from "@/lib/domain/opname
 import { bacaJson, butuhDb, GalatHttp, responsGalat } from "@/lib/http";
 import { catatAktivitas } from "@/lib/log";
 import { skemaOpname } from "@/lib/validasi/opname";
+import { tanggalJakarta } from "@/lib/waktu";
 
 /**
  * Stok opname (F16 / FR-11, BR-08).
@@ -84,7 +85,7 @@ export async function POST(req: Request) {
     const idOpname = await db.transaction(async (tx) => {
       const [opname] = await tx
         .insert(stokOpname)
-        .values({ idPetugas: sesi.idPengguna })
+        .values({ idPetugas: sesi.idPengguna, tanggal: tanggalJakarta() })
         .returning();
 
       for (const item of isi.items) {

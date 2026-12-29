@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Ikon from "@/components/Ikon";
 import { hitungSelisihOpname, LABEL_STATUS_OPNAME, type StatusOpname } from "@/lib/domain/opname";
-import { izinkan } from "@/lib/auth/klien";
+import { izinkan, usePenggunaAktif } from "@/lib/auth/klien";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
-import { type NamaPeran } from "@/lib/auth/peran";
+import { ambilJson, kirimJson, pesanGalat, useCariBarang } from "@/lib/klienApi";
 
 /**
  * Stok opname (F16 / FR-11, BR-08).
@@ -49,6 +49,10 @@ type Opname = {
 
 export default function HalamanOpname() {
   const [versi, setVersi] = useState(0);
+  // Pesan disimpan di sini karena form & daftar dipasang ulang setelah menyimpan;
+  // dulu pesannya ikut hilang sehingga stok tampak "tetap 0" tanpa sebab (K-02).
+  const [pesan, setPesan] = useState<{ teks: string; selesai: boolean } | null>(null);
+  const [idBaru, setIdBaru] = useState<number | null>(null);
   return (
     <div className="flex flex-col gap-4">
       <h1 className="flex items-center gap-2 text-xl font-bold">
@@ -58,8 +62,39 @@ export default function HalamanOpname() {
       <p className="text-sm text-zinc-500">
         Hitung stok fisik. Stok baru berubah setelah disetujui Pemilik.
       </p>
-      <FormOpname key={`form-${versi}`} onSukses={() => setVersi((v) => v + 1)} />
-      <DaftarOpname key={`daftar-${versi}`} onSukses={() => setVersi((v) => v + 1)} />
+      {pesan && (
+        <p
+          role="status"
+          className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium ${
+            pesan.selesai
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-amber-300 bg-amber-50 text-amber-900"
+          }`}
+        >
+          <Ikon nama={pesan.selesai ? "centang" : "peringatan"} className="h-4 w-4 shrink-0" />
+          {pesan.teks}
+        </p>
+      )}
+      <FormOpname
+        key={`form-${versi}`}
+        onSukses={(idOpname) => {
+          setPesan({
+            teks: `Hitungan #${idOpname} tersimpan, tetapi stok BELUM berubah. Tekan Setujui untuk menerapkannya.`,
+            selesai: false,
+          });
+          setIdBaru(idOpname);
+          setVersi((v) => v + 1);
+        }}
+      />
+      <DaftarOpname
+        key={`daftar-${versi}`}
+        langsungBuka={idBaru}
+        onSukses={(idOpname) => {
+          setPesan({ teks: `Hitungan #${idOpname} disetujui. Stok sudah berubah.`, selesai: true });
+          setIdBaru(null);
+          setVersi((v) => v + 1);
+        }}
+      />
     </div>
   );
 }
@@ -68,10 +103,9 @@ export default function HalamanOpname() {
 // Form hitung fisik
 // ---------------------------------------------------------------------------
 
-function FormOpname({ onSukses }: { onSukses: () => void }) {
+function FormOpname({ onSukses }: { onSukses: (idOpname: number) => void }) {
   const [items, setItems] = useState<ItemHitung[]>([]);
   const [galat, setGalat] = useState<string | null>(null);
-  const [pesan, setPesan] = useState<string | null>(null);
   const [memuat, setMemuat] = useState(false);
 
   function tambahBarang(b: Barang) {
@@ -111,29 +145,17 @@ function FormOpname({ onSukses }: { onSukses: () => void }) {
     if (adaSelisihTanpaAlasan) return setGalat("Alasan wajib diisi untuk setiap barang yang berselisih.");
     setMemuat(true);
     setGalat(null);
-    setPesan(null);
     try {
-      const res = await fetch("/api/opname", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          items: items.map((i) => ({
-            idBarang: i.idBarang,
-            stokFisik: Number(i.stokFisik),
-            alasan: i.alasan.trim() || null,
-          })),
-        }),
+      const { idOpname } = await kirimJson<{ idOpname: number }>("/api/opname", {
+        items: items.map((i) => ({
+          idBarang: i.idBarang,
+          stokFisik: Number(i.stokFisik),
+          alasan: i.alasan.trim() || null,
+        })),
       });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { pesan?: string };
-        setGalat(data.pesan ?? "Gagal menyimpan opname.");
-        return;
-      }
-      setItems([]);
-      setPesan("Opname tersimpan. Menunggu persetujuan Pemilik.");
-      onSukses();
-    } catch {
-      setGalat("Tidak bisa menghubungi server.");
+      onSukses(idOpname);
+    } catch (e) {
+      setGalat(pesanGalat(e));
     } finally {
       setMemuat(false);
     }
@@ -223,7 +245,6 @@ function FormOpname({ onSukses }: { onSukses: () => void }) {
       </section>
 
       {galat && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{galat}</p>}
-      {pesan && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{pesan}</p>}
 
       <button
         type="button"
@@ -240,20 +261,7 @@ function FormOpname({ onSukses }: { onSukses: () => void }) {
 
 function CariBarang({ onPilih }: { onPilih: (b: Barang) => void }) {
   const [q, setQ] = useState("");
-  const [hasil, setHasil] = useState<Barang[]>([]);
-
-  useEffect(() => {
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/barang?q=${encodeURIComponent(q.trim())}&limit=20`);
-        const data = (await res.json()) as { barang: Barang[] };
-        setHasil(data.barang);
-      } catch {
-        setHasil([]);
-      }
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [q]);
+  const { hasil, galat } = useCariBarang<Barang>(q);
 
   return (
     <section className="flex flex-col gap-2">
@@ -270,6 +278,11 @@ function CariBarang({ onPilih }: { onPilih: (b: Barang) => void }) {
           className="min-h-11 w-full rounded-lg border border-zinc-300 bg-white pl-10 pr-4 text-zinc-900"
         />
       </div>
+      {galat && (
+        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          {galat}
+        </p>
+      )}
       <div className="flex flex-col gap-1">
         {hasil
           .filter((b) => b.tipe !== "jasa")
@@ -296,28 +309,34 @@ function CariBarang({ onPilih }: { onPilih: (b: Barang) => void }) {
 // Daftar opname + persetujuan
 // ---------------------------------------------------------------------------
 
-function DaftarOpname({ onSukses }: { onSukses: () => void }) {
+function DaftarOpname({
+  langsungBuka,
+  onSukses,
+}: {
+  /** Opname yang baru disimpan: konfirmasi Setujui langsung dibuka. */
+  langsungBuka: number | null;
+  onSukses: (idOpname: number) => void;
+}) {
+  const { pengguna } = usePenggunaAktif();
   const [daftar, setDaftar] = useState<Opname[]>([]);
   const [memuat, setMemuat] = useState(true);
   const [galat, setGalat] = useState<string | null>(null);
-  const [peran, setPeran] = useState<NamaPeran | null>(null);
   const [pilih, setPilih] = useState<Opname | null>(null);
 
-  const bisaSetujui = izinkan(peran, SUMBER_DAYA.OPNAME_SETUJUI, "ubah");
+  const bisaSetujui = izinkan(pengguna?.peran, SUMBER_DAYA.OPNAME_SETUJUI, "ubah");
 
   useEffect(() => {
     let batal = false;
-    Promise.all([
-      fetch("/api/opname").then((r) => (r.ok ? r.json() : Promise.reject())),
-      fetch("/api/auth/me").then((r) => (r.ok ? r.json() : Promise.reject())),
-    ])
-      .then(([dataOpname, dataMe]: [{ opname: Opname[] }, { pengguna?: { peran: string } }]) => {
+    ambilJson<{ opname: Opname[] }>("/api/opname")
+      .then(({ opname }) => {
         if (batal) return;
-        setDaftar(dataOpname.opname);
-        setPeran((dataMe.pengguna?.peran ?? null) as NamaPeran | null);
+        setDaftar(opname);
+        if (bisaSetujui) {
+          setPilih(opname.find((o) => o.idOpname === langsungBuka && o.status === "menunggu") ?? null);
+        }
       })
-      .catch(() => {
-        if (!batal) setGalat("Gagal memuat daftar opname.");
+      .catch((e: unknown) => {
+        if (!batal) setGalat(pesanGalat(e));
       })
       .finally(() => {
         if (!batal) setMemuat(false);
@@ -325,9 +344,7 @@ function DaftarOpname({ onSukses }: { onSukses: () => void }) {
     return () => {
       batal = true;
     };
-  }, []);
-
-  const daftarTampil = useMemo(() => daftar, [daftar]);
+  }, [bisaSetujui, langsungBuka]);
 
   if (memuat) return <p className="text-sm text-zinc-500">Memuat…</p>;
   if (galat) return <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{galat}</p>;
@@ -338,13 +355,13 @@ function DaftarOpname({ onSukses }: { onSukses: () => void }) {
         <Ikon nama="log" className="h-5 w-5" />
         Riwayat Opname
       </h2>
-      {daftarTampil.length === 0 ? (
+      {daftar.length === 0 ? (
         <p className="rounded-xl border border-zinc-200 bg-white p-5 text-sm text-zinc-500">
           Belum ada opname.
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {daftarTampil.map((o) => (
+          {daftar.map((o) => (
             <li key={o.idOpname} className="flex flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
               <div className="flex items-center justify-between gap-2">
                 <div>
@@ -404,10 +421,7 @@ function DaftarOpname({ onSukses }: { onSukses: () => void }) {
         <DialogSetujui
           opname={pilih}
           onTutup={() => setPilih(null)}
-          onSukses={() => {
-            setPilih(null);
-            onSukses();
-          }}
+          onSukses={() => onSukses(pilih.idOpname)}
         />
       )}
     </section>
@@ -432,15 +446,10 @@ function DialogSetujui({
     setMemuat(true);
     setGalat(null);
     try {
-      const res = await fetch(`/api/opname/${opname.idOpname}/setujui`, { method: "POST" });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { pesan?: string };
-        setGalat(data.pesan ?? "Gagal menyetujui opname.");
-        return;
-      }
+      await ambilJson(`/api/opname/${opname.idOpname}/setujui`, { method: "POST" });
       onSukses();
-    } catch {
-      setGalat("Tidak bisa menghubungi server.");
+    } catch (e) {
+      setGalat(pesanGalat(e));
     } finally {
       setMemuat(false);
     }
