@@ -1,9 +1,9 @@
 import { type NextRequest, connection } from "next/server";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
 import { butuhSesi, requireIzin } from "@/lib/auth/rbac";
-import { detailPenerimaan, detailPenjualan, penerimaanBarang, transaksiPenjualan } from "@/lib/db/schema";
-import { JENIS_RETUR, type JenisRetur } from "@/lib/domain/retur";
+import { detailPenerimaan, detailPenjualan, penerimaanBarang, retur, transaksiPenjualan } from "@/lib/db/schema";
+import { JENIS_RETUR, sisaRetur, type JenisRetur } from "@/lib/domain/retur";
 import { butuhDb, GalatHttp, responsGalat } from "@/lib/http";
 
 /**
@@ -12,6 +12,7 @@ import { butuhDb, GalatHttp, responsGalat } from "@/lib/http";
  *
  * - jenis=pelanggan → item penjualan (harga satuan asal).
  * - jenis=pemasok   → item penerimaan (harga beli asal).
+ * `sisa` = jumlah yang masih boleh diretur.
  */
 export async function GET(req: NextRequest) {
   await connection();
@@ -34,7 +35,18 @@ export async function GET(req: NextRequest) {
       throw new GalatHttp(400, "barang_tidak_valid", "Barang tidak valid.");
     }
 
+    const riwayat = await db
+      .select({
+        idDetailPenjualan: retur.idDetailPenjualan,
+        idPenerimaan: retur.idPenerimaan,
+        jumlah: sql<number>`sum(${retur.jumlah})::float`,
+      })
+      .from(retur)
+      .where(and(eq(retur.idBarang, idBarang), eq(retur.jenis, jenis)))
+      .groupBy(retur.idDetailPenjualan, retur.idPenerimaan);
+
     if (jenis === "pelanggan") {
+      const lalu = new Map(riwayat.map((r) => [r.idDetailPenjualan, Number(r.jumlah)]));
       const sumber = await db
         .select({
           idDetail: detailPenjualan.idDetail,
@@ -60,6 +72,7 @@ export async function GET(req: NextRequest) {
           label: `${s.noTransaksi} · ${s.waktu.toISOString().slice(0, 10)}`,
           hargaSatuan: s.hargaSatuan,
           jumlah: Number(s.jumlah),
+          sisa: sisaRetur(Number(s.jumlah), lalu.get(s.idDetail) ?? 0),
         })),
       });
     }
@@ -78,12 +91,19 @@ export async function GET(req: NextRequest) {
       .orderBy(desc(penerimaanBarang.tanggal), desc(detailPenerimaan.idDetail))
       .limit(20);
 
+    const lalu = new Map(riwayat.map((r) => [r.idPenerimaan, Number(r.jumlah)]));
+    // Barang yang sama bisa muncul dua baris dalam satu penerimaan.
+    const diterima = new Map<number, number>();
+    for (const s of sumber) {
+      diterima.set(s.idPenerimaan, (diterima.get(s.idPenerimaan) ?? 0) + Number(s.jumlah));
+    }
     return Response.json({
       sumber: sumber.map((s) => ({
         idPenerimaan: s.idPenerimaan,
         label: `Terima #${s.idPenerimaan} · ${s.tanggal}`,
         hargaBeli: s.hargaBeli,
         jumlah: Number(s.jumlah),
+        sisa: sisaRetur(diterima.get(s.idPenerimaan) ?? 0, lalu.get(s.idPenerimaan) ?? 0),
       })),
     });
   } catch (galat) {

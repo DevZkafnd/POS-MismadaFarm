@@ -29,6 +29,8 @@ type Sumber = {
   hargaSatuan?: number;
   hargaBeli?: number;
   jumlah: number;
+  /** Yang masih boleh diretur dari asal ini. */
+  sisa: number;
 };
 
 type DaftarRetur = {
@@ -97,11 +99,8 @@ function FormRetur({ onSukses }: { onSukses: (pesan: string) => void }) {
         if (!res.ok) throw new Error();
         const data = (await res.json()) as { sumber: Sumber[] };
         setSumber(data.sumber);
-        if (j === "pemasok") {
-          setIdSumber(data.sumber[0] ? String(data.sumber[0].idPenerimaan) : "");
-        } else if (data.sumber[0]) {
-          setIdSumber(String(data.sumber[0].idDetailPenjualan));
-        }
+        const awal = data.sumber.find((s) => s.sisa > 0) ?? data.sumber[0];
+        if (awal) setIdSumber(String(j === "pemasok" ? awal.idPenerimaan : awal.idDetailPenjualan));
       } catch {
         setGalat("Gagal memuat data asal retur.");
       }
@@ -137,6 +136,13 @@ function FormRetur({ onSukses }: { onSukses: (pesan: string) => void }) {
     if (!barang) return setGalat("Pilih barang dulu.");
     if (jenis === "pelanggan" && !sumberTerpilih) return setGalat("Pilih item penjualan asal.");
     if (!(Number(jumlah) > 0)) return setGalat("Jumlah harus lebih dari 0.");
+    if (sumberTerpilih && Number(jumlah) > sumberTerpilih.sisa) {
+      return setGalat(
+        sumberTerpilih.sisa > 0
+          ? `Paling banyak ${formatJumlah(sumberTerpilih.sisa)} ${barang.satuan} yang bisa diretur.`
+          : "Semua barang dari asal ini sudah diretur.",
+      );
+    }
     if (!alasan.trim()) return setGalat("Alasan retur wajib diisi.");
     setMemuat(true);
     setGalat(null);
@@ -220,15 +226,19 @@ function FormRetur({ onSukses }: { onSukses: (pesan: string) => void }) {
                 key={s.idDetailPenjualan ?? s.idPenerimaan}
                 value={s.idDetailPenjualan ?? s.idPenerimaan}
               >
-                {s.label} · {rupiah.format(s.hargaSatuan ?? s.hargaBeli ?? 0)}
+                {s.label} · {rupiah.format(s.hargaSatuan ?? s.hargaBeli ?? 0)} · sisa{" "}
+                {formatJumlah(s.sisa)}
               </option>
             ))}
           </select>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
-              <label className="text-sm font-medium text-zinc-700">Jumlah</label>
+              <label htmlFor="jumlah-retur" className="text-sm font-medium text-zinc-700">
+                Jumlah
+              </label>
               <input
+                id="jumlah-retur"
                 type="number"
                 min={0}
                 step="0.001"
@@ -244,6 +254,13 @@ function FormRetur({ onSukses }: { onSukses: (pesan: string) => void }) {
               </p>
             </div>
           </div>
+
+          {sumberTerpilih && (
+            <p className="text-sm text-zinc-600">
+              Bisa diretur paling banyak {formatJumlah(sumberTerpilih.sisa)} {barang.satuan}
+              {sumberTerpilih.sisa < sumberTerpilih.jumlah && " (sebagian sudah diretur)"}.
+            </p>
+          )}
 
           <div className="flex items-center justify-between rounded-lg bg-emerald-50 px-3 py-2.5">
             <span className="text-sm text-zinc-600">Nilai retur</span>
