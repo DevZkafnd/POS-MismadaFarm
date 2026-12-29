@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import Ikon from "@/components/Ikon";
 import { formatJumlah } from "@/lib/angka";
 
 /**
  * Notifikasi (F10 / FR-08, BR-04): stok ≤ minimum, hampir kedaluwarsa,
- * kasbon jatuh tempo. Kartu berwarna + ikon + label agar mudah dipindai.
+ * kasbon jatuh tempo, hutang pemasok jatuh tempo (FR-16, Pemilik). Kartu berwarna + ikon + label agar mudah dipindai.
  */
 
 type StokRendah = {
@@ -35,12 +36,20 @@ type KasbonJatuhTempo = {
   status: string;
 };
 
+type HutangJatuhTempo = {
+  idHutang: number;
+  namaPemasok: string;
+  saldo: number;
+  jatuhTempo: string;
+};
+
 type DataNotifikasi = {
   hariIni: string;
   ambangKedaluwarsaHari: number;
   stokRendah: StokRendah[];
   hampirKedaluwarsa: HampirKedaluwarsa[];
   kasbonJatuhTempo: KasbonJatuhTempo[];
+  hutangJatuhTempo: HutangJatuhTempo[];
 };
 
 const rupiah = new Intl.NumberFormat("id-ID", {
@@ -80,7 +89,10 @@ export default function HalamanNotifikasi() {
   if (!data) return null;
 
   const totalPeringatan =
-    data.stokRendah.length + data.hampirKedaluwarsa.length + data.kasbonJatuhTempo.length;
+    data.stokRendah.length +
+    data.hampirKedaluwarsa.length +
+    data.kasbonJatuhTempo.length +
+    data.hutangJatuhTempo.length;
 
   return (
     <div className="flex flex-col gap-4">
@@ -132,6 +144,29 @@ export default function HalamanNotifikasi() {
             kanan={`jatuh tempo ${k.jatuhTempo} · ${rupiah.format(k.saldo)}`}
           />
         ))}
+      </Kartu>
+
+      <Kartu
+        warna="border-violet-300 bg-violet-50"
+        warnaJudul="text-violet-800"
+        judul="Hutang Pemasok Jatuh Tempo"
+        jumlah={data.hutangJatuhTempo.length}
+      >
+        {data.hutangJatuhTempo.map((h) => (
+          <ItemBaris
+            key={h.idHutang}
+            kiri={h.namaPemasok}
+            kanan={`${h.jatuhTempo < data.hariIni ? "lewat jatuh tempo" : "jatuh tempo"} ${h.jatuhTempo} · ${rupiah.format(h.saldo)}`}
+          />
+        ))}
+        <li>
+          <Link
+            href="/keuangan"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-violet-800 underline"
+          >
+            Bayar di menu Keuangan
+          </Link>
+        </li>
       </Kartu>
 
       {totalPeringatan === 0 && (
