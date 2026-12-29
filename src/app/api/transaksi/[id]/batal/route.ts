@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
 import { requireIzin } from "@/lib/auth/rbac";
 import {
@@ -7,9 +7,11 @@ import {
   pelunasanPiutang,
   piutang,
   rekapHarian,
+  retur,
   stokBatch,
   transaksiPenjualan,
 } from "@/lib/db/schema";
+import { sisaRetur } from "@/lib/domain/retur";
 import { bacaJson, butuhDb, GalatHttp, responsGalat } from "@/lib/http";
 import { catatAktivitas } from "@/lib/log";
 import { polaUuidTransaksi, skemaPembatalan } from "@/lib/validasi/pembatalan";
@@ -23,7 +25,8 @@ import { tanggalJakarta } from "@/lib/waktu";
  *
  * Efek pembatalan dalam SATU transaksi basis data:
  * - status transaksi → "dibatalkan" + alasan + pencatat + waktu;
- * - stok barang dikembalikan (batch penyesuaian baru);
+ * - stok barang dikembalikan (batch penyesuaian baru), dikurangi yang sudah
+ *   kembali lewat retur supaya tidak terhitung dua kali;
  * - piutang kasbon dikembalikan (dihapus) bila belum ada pelunasan.
  *
  * DITOLAK bila rekap hari itu sudah dikunci (jawaban pemilik: "Tidak boleh").
@@ -44,7 +47,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       const [transaksi] = await tx
         .select()
         .from(transaksiPenjualan)
-        .where(eq(transaksiPenjualan.idTransaksi, id));
+        .where(eq(transaksiPenjualan.idTransaksi, id))
+        .for("update");
 
       if (!transaksi) {
         throw new GalatHttp(404, "transaksi_tidak_ada", "Transaksi tidak ditemukan.");
@@ -81,21 +85,39 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       // Kembalikan stok: hanya barang (jasa tidak pernah mengurangi stok, BR-11).
       const baris = await tx
         .select({
+          idDetail: detailPenjualan.idDetail,
           idBarang: detailPenjualan.idBarang,
           jumlah: detailPenjualan.jumlah,
           tipe: barang.tipe,
         })
         .from(detailPenjualan)
         .innerJoin(barang, eq(detailPenjualan.idBarang, barang.idBarang))
-        .where(eq(detailPenjualan.idTransaksi, id));
+        .where(eq(detailPenjualan.idTransaksi, id))
+        .orderBy(asc(detailPenjualan.idBarang))
+        // Kunci barang, sama seperti retur: keduanya tidak boleh berjalan bersamaan.
+        .for("update", { of: barang });
+
+      // Dibaca setelah kunci didapat, supaya retur yang baru saja selesai ikut terhitung.
+      const sudahDiretur = await tx
+        .select({
+          idDetail: retur.idDetailPenjualan,
+          jumlah: sql<number>`sum(${retur.jumlah})::float`,
+        })
+        .from(retur)
+        .innerJoin(detailPenjualan, eq(retur.idDetailPenjualan, detailPenjualan.idDetail))
+        .where(and(eq(detailPenjualan.idTransaksi, id), eq(retur.jenis, "pelanggan")))
+        .groupBy(retur.idDetailPenjualan);
+      const petaRetur = new Map(sudahDiretur.map((r) => [r.idDetail, Number(r.jumlah)]));
 
       let stokDikembalikan = 0;
       for (const b of baris) {
         // innerJoin menjamin idBarang ada; jasa tidak menambah stok (BR-11).
         if (b.idBarang === null || b.tipe !== "barang") continue;
+        const kembali = sisaRetur(Number(b.jumlah), petaRetur.get(b.idDetail) ?? 0);
+        if (kembali <= 0) continue;
         await tx.insert(stokBatch).values({
           idBarang: b.idBarang,
-          jumlahSisa: b.jumlah,
+          jumlahSisa: String(kembali),
           statusMilik: "sendiri",
         });
         stokDikembalikan += 1;

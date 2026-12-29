@@ -5,8 +5,9 @@ Tanggal: 29 Desember 2026. Kondisi awal: `2026-12-audit-kesesuaian.md`.
 | Putaran | Isi | Cabang | Keadaan |
 |---|---|---|---|
 | 1 | Umpan balik kasir: K-01, K-02, T-1 s.d. T-7 | `fix/umpan-balik-desember-2026` | Sudah di `main` (`8fd6a55`) |
-| 2 | Uji aplikasi live: D-01 s.d. D-12 | `fix/uji-live-29-desember-2026` | Digabung ke `main` pada 29 Desember 2026 |
-| 3 | FR-09, FR-16, peringatan harga jual Rp 0 di Penerimaan | `fix/retur-hutang-harga-penerimaan` | Tanpa perubahan skema |
+| 2 | Uji aplikasi live: D-01 s.d. D-12 | `fix/uji-live-29-desember-2026` | Di `main` (`66b3647`), sudah dideploy; migrasi sudah dijalankan |
+| 3 | FR-09, FR-16, peringatan harga jual Rp 0 di Penerimaan | `fix/retur-hutang-harga-penerimaan` | Di `main` (`f7ab3bf`), sudah dideploy; tanpa perubahan skema |
+| 4 | Pembatalan sesudah retur | `fix/batal-sesudah-retur` | Digabung ke `main` pada 29 Desember 2026; tanpa perubahan skema |
 
 Putaran 2 menambah kolom lewat migrasi yang bisa dibatalkan. Keempat trigger tidak disentuh. Semua uji yang mengubah data
 memakai PostgreSQL lokal.
@@ -94,9 +95,10 @@ Matriks final dua peran: semua baris kini cocok di server dan menu (U-32, `navig
 | D-10 | Tidak ada spasi antara nama dan label | Badge "Jasa" terpisah | `87025d2` | U-57 | Diperbaiki |
 | D-11 | Data lama sebelum K-02 | Tidak ada perubahan kode; jumlahnya dihitung `npm run daftar:harga-kosong` | — | U-15 | **Menunggu** Hitung Stok oleh pemilik |
 | D-12 | Manifest hanya memuat SVG; saat luring aplikasi dialihkan ke halaman masuk | Ikon PNG 192 dan 512, maskable, `apple-touch-icon`; saat tanpa sinyal memakai identitas terakhir (nama dan peran saja), dihapus saat keluar. `sw.js` tidak diubah | `66766ca` | U-54, U-60 | Lulus di komputer; **menunggu uji HP** |
-| FR-09 | Jumlah retur tidak diperiksa | Retur pelanggan dibatasi jumlah dibeli dikurangi yang sudah diretur, dan transaksi batal ditolak. Retur pemasok dibatasi jumlah diterima dan stok yang ada. Barang dikunci saat menyimpan agar dua retur bersamaan tidak lolos | `fix(retur)` | U-61, U-62, U-65 | Diperbaiki |
-| FR-16 | Notifikasi tidak memuat hutang | Kartu "Hutang Pemasok Jatuh Tempo": tiga hari ke depan dan yang sudah lewat; hanya untuk Pemilik | `feat(notifikasi)` | U-63, U-65 | Diperbaiki |
-| D-06 (lanjutan) | Penerimaan diam bila harga jual Rp 0 | Peringatan per barang, tidak menghalangi | `fix(penerimaan)` | U-64, U-65 | Diperbaiki |
+| FR-09 | Jumlah retur tidak diperiksa | Retur pelanggan dibatasi jumlah dibeli dikurangi yang sudah diretur, dan transaksi batal ditolak. Retur pemasok dibatasi jumlah diterima dan stok yang ada. Barang dikunci saat menyimpan agar dua retur bersamaan tidak lolos | `7114f6c` | U-61, U-62, U-65 | Diperbaiki |
+| FR-16 | Notifikasi tidak memuat hutang | Kartu "Hutang Pemasok Jatuh Tempo": tiga hari ke depan dan yang sudah lewat; hanya untuk Pemilik | `ef14be4` | U-63, U-65 | Diperbaiki |
+| D-06 (lanjutan) | Penerimaan diam bila harga jual Rp 0 | Peringatan per barang, tidak menghalangi | `5dee96f` | U-64, U-65 | Diperbaiki |
+| BR-13 (lanjutan) | Pembatalan mengembalikan stok penuh walau sebagian sudah kembali lewat retur: jual 3, retur 1, batal menghasilkan 4 | Yang dikembalikan hanya jumlah terjual dikurangi yang sudah diretur, per baris penjualan, termasuk barang titipan. Transaksi dan barang dikunci agar retur dan pembatalan bersamaan tidak menggandakan stok | `3bc38ef` | U-66 s.d. U-69 | Diperbaiki |
 
 Pemindai pada Tambah/Ubah Barang memakai komponen kamera yang sama dengan layar Jual (`KameraPemindai`), jadi P5 tidak
 butuh perubahan.
@@ -165,8 +167,12 @@ HTTPS produksi: `https` membalas 200 dengan HSTS, `http` dialihkan (308), dan AP
 | U-63 | Hutang lewat tempo, 3 hari, 4 hari, tanpa tempo, lunas | Hanya dua yang pertama tampil; Kasir tidak melihat | Lulus |
 | U-64 | Penerimaan barang berharga jual Rp 0 | Ada peringatan; penerimaan tetap tersimpan | Lulus |
 | U-65 | Layar: ketiga perbaikan di atas | Pesan dan kartu tampil sesuai peran | Lulus |
+| U-66 | Jual 3, retur 1, batal | Stok kembali 3 | Lulus (kode lama: 4) |
+| U-67 | Sama, untuk barang titipan | Stok kembali 3 | Lulus (kode lama: 4) |
+| U-68 | Semua sudah diretur lalu batal; retur 0,5 pada transaksi dengan dua baris barang sama | Stok kembali 3; stok kembali 5 | Lulus (kode lama: 6 pada kasus pertama) |
+| U-69 | Retur dan dua pembatalan bersamaan | Satu pembatalan berhasil; stok 3 | Lulus (kode lama: 4) |
 
-U-13 (Kasir ditolak mencatat penerimaan) **tidak berlaku lagi** karena T-5. U-15 s.d. U-32 dan U-43 s.d. U-54 juga lulus di
+U-13 (Kasir ditolak mencatat penerimaan) **tidak berlaku lagi** karena T-5. U-15 s.d. U-32, U-43 s.d. U-54, U-61 s.d. U-64, dan U-66 s.d. U-69 juga lulus di
 PostgreSQL 17 sungguhan, bukan hanya PGlite. Bukti layar: `docs/bukti/iterasi-2/` sampai `iterasi-4/`.
 
 Migrasi juga dicoba pada salinan basis data lokal berisi 136 barang dan 30 transaksi: coba, simpan, ulang, batal, pasang
@@ -176,8 +182,8 @@ menjalankan migrasi sebelum deploy.
 Menjalankan ulang:
 
 ```powershell
-npm test                                   # U-15 s.d. U-32 dan U-43 s.d. U-54, tanpa server basis data
-# U-33 s.d. U-42 dan U-55 s.d. U-60: server lokal dengan basis data uji lokal
+npm test                                   # U-15..U-32, U-43..U-54, U-61..U-64, U-66..U-69: tanpa server basis data
+# U-33..U-42, U-55..U-60, U-65: server lokal dengan basis data uji lokal
 $env:E2E_BASE_URL="http://localhost:3100"; $env:E2E_PIN="<PIN akun uji>"
 npm run test:e2e -- --project=ponsel-360x640
 ```
@@ -186,11 +192,25 @@ npm run test:e2e -- --project=ponsel-360x640
 
 | Perintah | Awal | Sesudah putaran 1 | Sesudah putaran 2 |
 |---|---|---|---|
-| `npm test` | 23 berkas, 239 lulus | 27 berkas, 352 lulus | 365 lulus; putaran 3: 369 lulus, 0 gagal |
-| `npm run test:e2e` | Tidak ada | 10 lulus | 16 lulus; putaran 3: 17 lulus, 0 gagal |
+| `npm test` | 23 berkas, 239 lulus | 27 berkas, 352 lulus | 365 lulus; putaran 3: 369; **terakhir (putaran 4): 28 berkas, 373 lulus, 0 gagal** |
+| `npm run test:e2e` | Tidak ada | 10 lulus | 16 lulus; **terakhir: 17 lulus, 0 gagal** |
 | `npm run build` | Berhasil | Berhasil | Berhasil |
 | `npm audit` | 7 (5 sedang, 2 tinggi) | 0 | 0 |
 | `npx eslint .` | 2 galat | 2 galat | 2 galat yang sama (`pengguna/page.tsx`, `transaksi/page.tsx`), tidak disentuh |
+
+### 4.1 Keadaan data produksi (hanya dibaca, 29 Desember 2026)
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Barang aktif tipe barang (tanpa jasa) | 239 |
+| Harga beli Rp 0 | 112, semuanya lini Kelontong dan semuanya berstok 0 |
+| Harga jual Rp 0 | 20, seluruhnya juga berharga beli Rp 0 |
+| Stok 0 | 131 |
+| Transaksi / dibatalkan / retur pelanggan | 18 / 3 / 3 |
+| Retur pada transaksi yang dibatalkan | **0**, jadi tidak ada stok berlebih akibat bug putaran 4 |
+| Retur melebihi jumlah terjual | 0 |
+
+Angka ini menggantikan perkiraan D-05, D-06, dan D-11 pada brief ("dari 200 barang").
 
 ## 5. Waktu kamera dan pembacaan
 
@@ -246,8 +266,8 @@ Dipakai: A.
     dilengkapi.
 12. Barang bonus dengan harga beli Rp 0 kini ditolak di Penerimaan. Perlu jalur khusus bila sering terjadi.
 13. Ketukan Favorit disimpan sebagai jalur `katalog`. Memisahkannya perlu mengubah aturan kolom `jalur_input`.
-14. **Pembatalan sesudah retur.** Membatalkan transaksi yang barangnya sudah diretur mengembalikan stok penuh, sehingga stok
-    retur terhitung dua kali. Saran: kurangi dengan jumlah yang sudah diretur, atau tolak pembatalannya.
+14. ~~Pembatalan sesudah retur menggandakan stok~~: selesai di putaran 4. Kewajiban ke penitip saat transaksi titipan
+    dibatalkan atau diretur **belum** ikut berkurang; itu tetap usulan BR-07 (nomor 5).
 
 ### 6.3 Yang perlu ditulis ulang di Laporan Akhir
 
@@ -256,7 +276,7 @@ Naskah Laporan Akhir tidak ada di repositori, jadi nomor di bawah mengikuti brie
 - **Tabel 4.9 (peran dan hak akses):** dua peran, Pemilik memegang wewenang pengelola dan boleh menjual (V); Kasir V untuk penerimaan, titip
   jual, dan pengeluaran. Sebutkan bahwa Pemilik boleh opname dan alasannya.
 - **Tabel 6.7 (umpan balik dan tindak lanjut):** pakai tabel bagian 2. Tulis K-01 "menunggu uji HP" sampai bagian 7 terisi.
-- **Lampiran H:** tambahkan U-15 s.d. U-65 ke Tabel H.4 dan tandai U-13 tidak berlaku. Jumlah tes menjadi 369,
+- **Lampiran H:** tambahkan U-15 s.d. U-69 ke Tabel H.4 dan tandai U-13 tidak berlaku. Jumlah tes menjadi 373,
   ditambah 17 uji layar.
 - Tiga jalur input: Pindai Barcode, **Favorit**, Harga Manual. Katalog adalah pencarian di dalam Favorit.
 - Bagian yang menyebut `@zxing/browser`: pustaka cadangan menjadi `@zxing/library`.
