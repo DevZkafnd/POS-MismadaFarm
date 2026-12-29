@@ -8,7 +8,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
  */
 const PIN = process.env.E2E_PIN ?? "";
 const URL_UJI = process.env.E2E_BASE_URL ?? "http://localhost:3000";
-const BUKTI = join("docs", "bukti", "iterasi-3");
+const BUKTI = join("docs", "bukti", "iterasi-4");
 const cap = String(Date.now()).slice(-9);
 const FAVORIT = `Beras Favorit ${cap}`;
 const JASA = `Sewa Hari ${cap}`;
@@ -126,11 +126,11 @@ test("U-57 D-05/D-06/D-10: harga kosong ditolak, janggal diperingatkan, badge Ja
 test("U-58 D-04/D-09: jumlah tanpa desimal, lini Umum hanya di form pengeluaran", async () => {
   await pemilik.goto("/notifikasi");
   await expect(pemilik.getByText(FAVORIT)).toBeVisible();
-  await expect(pemilik.getByText("sisa 48 / min 60 pcs")).toBeVisible();
+  await expect(pemilik.getByRole("listitem").filter({ hasText: FAVORIT }).getByText("sisa 48 / min 60 pcs")).toBeVisible();
   expect(await pemilik.getByRole("main").innerText()).not.toMatch(/\d\.000 (pcs|kg|sak)/);
   await foto(pemilik, "d04-notifikasi");
   await pemilik.goto("/belanja");
-  await expect(pemilik.getByText("stok 48 / min 60 pcs")).toBeVisible();
+  await expect(pemilik.getByRole("listitem").filter({ hasText: FAVORIT }).getByText("stok 48 / min 60 pcs")).toBeVisible();
 
   await kasir.goto("/keuangan");
   await expect(kasir.getByLabel("Lini usaha").locator("option", { hasText: "Umum" })).toHaveCount(1);
@@ -153,6 +153,73 @@ test("U-59 D-08: rekap berselisih tidak bisa dikunci tanpa keterangan", async ()
   await kasir.getByRole("button", { name: "Simpan & Kunci" }).click();
   await expect(kasir.getByText("Ada selisih. Isi keterangannya dulu sebelum dikunci.")).toHaveCount(0);
   // Sengaja berhenti di dialog konfirmasi: rekap terkunci tidak bisa dibuka lagi.
+});
+
+test("U-65 FR-09/FR-16/D-06: batas retur, hutang jatuh tempo, dan harga jual Rp 0 di layar", async () => {
+  const nama = `Retur Uji ${cap}`;
+  await barangBaru({ namaBarang: nama, stokAwal: 10 });
+  const { barang } = await (await pemilik.request.get(`/api/barang?q=${encodeURIComponent(nama)}`)).json();
+  const idBarang = barang[0].idBarang;
+  const jual = await pemilik.request.post("/api/penjualan", {
+    data: {
+      idTransaksi: crypto.randomUUID(), metode: "tunai",
+      items: [{ idBarang, namaItem: nama, jumlah: 2, hargaSatuan: 5000, jalurInput: "katalog" }],
+    },
+  });
+  expect(jual.ok()).toBe(true);
+  await kasir.goto("/retur");
+  await kasir.getByPlaceholder(/Cari barang/).fill(nama);
+  await kasir.getByRole("button", { name: new RegExp(nama) }).click();
+  await expect(kasir.getByText("Bisa diretur paling banyak 2 pcs.")).toBeVisible();
+  await kasir.getByLabel("Jumlah").fill("3");
+  await kasir.getByPlaceholder(/barang rusak/).fill("rusak");
+  await kasir.getByRole("button", { name: "Simpan Retur" }).click();
+  await expect(kasir.getByText("Paling banyak 2 pcs yang bisa diretur.")).toBeVisible();
+  await foto(kasir, "fr09-batas-retur");
+  await kasir.getByLabel("Jumlah").fill("2");
+  await kasir.getByRole("button", { name: "Simpan Retur" }).click();
+  await expect(kasir.getByRole("status")).toContainText("Retur tersimpan");
+
+  const pemasok = `Pemasok Tempo ${cap}`;
+  const p = await (await pemilik.request.post("/api/pemasok", { data: { nama: pemasok } })).json();
+  const terima = await pemilik.request.post("/api/penerimaan", {
+    data: {
+      idPemasok: p.pemasok.idPemasok, jenis: "kredit", jatuhTempo: "2026-01-02",
+      items: [{ idBarang, jumlah: 1, hargaBeli: 3000 }],
+    },
+  });
+  expect(terima.ok()).toBe(true);
+  await pemilik.goto("/notifikasi");
+  await expect(pemilik.getByRole("heading", { name: /Hutang Pemasok Jatuh Tempo/ })).toBeVisible();
+  await expect(pemilik.getByRole("listitem").filter({ hasText: pemasok })).toContainText("lewat jatuh tempo 2026-01-02");
+  await pemilik.getByRole("heading", { name: /Hutang Pemasok/ }).scrollIntoViewIfNeeded();
+  await foto(pemilik, "fr16-hutang-jatuh-tempo");
+  await kasir.goto("/notifikasi");
+  await expect(kasir.getByRole("heading", { name: "Notifikasi" })).toBeVisible();
+  await expect(kasir.getByText(/Hutang Pemasok Jatuh Tempo/)).toHaveCount(0);
+
+  // Harga jual Rp 0 hanya ada di data lama, jadi balasannya ditiru.
+  // Service worker dimatikan karena permintaannya tidak lewat pencegat Playwright.
+  const k = await kasir.context().browser()!.newContext({
+    baseURL: URL_UJI,
+    serviceWorkers: "block",
+    storageState: await kasir.context().storageState(),
+    viewport: { width: 360, height: 740 },
+    deviceScaleFactor: 2,
+  });
+  const layar = await k.newPage();
+  await layar.route("**/api/barang?**", async (r) => {
+    const res = await r.fetch();
+    const isi = await res.json();
+    for (const b of isi.barang) b.hargaJualAktif = 0;
+    await r.fulfill({ response: res, json: isi });
+  });
+  await layar.goto(`/penerimaan?cari=${encodeURIComponent(nama)}`);
+  await layar.getByRole("button", { name: new RegExp(nama) }).click();
+  await expect(layar.getByText(/Harga jual barang ini masih Rp 0/)).toBeVisible();
+  await layar.getByText(/Harga jual barang ini masih Rp 0/).scrollIntoViewIfNeeded();
+  await foto(layar, "d06-penerimaan-harga-jual-0");
+  await k.close();
 });
 
 test("U-60 D-12: tanpa sinyal, Jual tetap terbuka dan penjualan masuk antrean", async () => {
