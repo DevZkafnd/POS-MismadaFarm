@@ -63,7 +63,7 @@ Batasnya:
 
 1. Masuk sebagai Pemilik, buka **Kelola Pengguna**.
 2. Pada akun Pemilik kedua: **Ganti Peran / Reset PIN**. Pemilik akun mengetik sendiri PIN 6 angka yang baru; jangan ditulis di
-   obrolan atau dokumen, dan jangan `123456`.
+   obrolan atau dokumen, dan jangan memakai PIN bawaan.
 3. Tekan **Aktifkan**, pastikan perannya Pemilik.
 4. Coba masuk dengan akun itu, lalu periksa **Riwayat Aktivitas**: perubahan tercatat.
 

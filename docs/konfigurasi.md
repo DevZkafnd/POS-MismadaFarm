@@ -75,12 +75,12 @@ Bila memakai Neon/Supabase di produksi, tambahkan `?sslmode=require` pada
 
 ## 5. Akun awal (prototipe)
 
-Semua akun memakai PIN default `123456`. **Ganti PIN sebelum dipakai nyata.**
+PIN diatur oleh pemilik lewat Kelola Pengguna. **Ganti PIN semua akun sebelum dipakai nyata.**
 
-| Pengguna | Peran | PIN |
-|---|---|---|
-| `pemilik` | Pemilik | 123456 |
-| `kasir` | Kasir | 123456 |
+| Pengguna | Peran |
+|---|---|
+| `pemilik` | Pemilik |
+| `kasir` | Kasir |
 
 Hak akses: Kasir dapat mencatat penjualan, penerimaan, titip jual, dan
 pengeluaran, tetapi tidak dapat membuka Hitung Stok, Hutang Pemasok, atau

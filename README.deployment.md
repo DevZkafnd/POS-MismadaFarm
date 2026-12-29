@@ -52,14 +52,14 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ### 4. Verifikasi
 Setelah deploy, test:
 - ✅ Buka di browser: halaman login muncul
-- ✅ Login dengan PIN `123456` (Lusi/Ani/Bambang)
+- ✅ Login dengan akun masing-masing (PIN diatur oleh pemilik lewat Kelola Pengguna)
 - ✅ Buka di Chrome Android: PWA installable
 - ✅ Test barcode scanner (HTTPS required ✓)
 - ✅ Add to Home Screen
 
 ## 👤 Akun Default
 
-Login dengan PIN: **123456**
+PIN diatur oleh pemilik lewat Kelola Pengguna.
 
 | Nama | Peran | Akses |
 |------|-------|-------|
@@ -67,7 +67,7 @@ Login dengan PIN: **123456**
 | Ani | Kasir | Terbatas (jual, kasbon) |
 | Bambang | Penerus Usaha | Full (seperti pemilik) |
 
-⚠️ **WAJIB GANTI PIN SETELAH DEPLOY!**
+⚠️ **WAJIB GANTI PIN SEMUA AKUN SETELAH DEPLOY!**
 
 ## 🌍 Region Setup
 - **Database**: Singapore (ap-southeast-1) ✓

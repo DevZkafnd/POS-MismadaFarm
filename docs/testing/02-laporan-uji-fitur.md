@@ -2,7 +2,7 @@
 
 Tanggal: **2026-12-13** · Branch kerja: `usability-and-verification` · Aplikasi: POS Mismada Farm
 Lingkungan uji: **basis data uji terisolasi** `mismada_farm_testing` (`postgresql://postgres@localhost:5432`),
-data hasil `npm run seed` (**121 barang**, 5 lini, 3 akun PIN `123456`). Data produksi tidak disentuh.
+data hasil `npm run seed` (**121 barang**, 5 lini, 3 akun). Data produksi tidak disentuh.
 
 Matriks rinci per skenario: [02-matriks-uji.csv](file:///d:/projekan/POS%20mismada%20farm/docs/testing/02-matriks-uji.csv)
 · Inventaris fitur: [01-inventaris-fitur.csv](file:///d:/projekan/POS%20mismada%20farm/docs/testing/01-inventaris-fitur.csv)

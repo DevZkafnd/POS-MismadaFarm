@@ -8,30 +8,22 @@
 
 ---
 
-## 1. Daftar Akun & PIN (sudah diverifikasi)
+## 1. Daftar Akun
 
-Ketiga akun di bawah sudah **dicek langsung ke basis data**: akun ada, **aktif**, perannya benar, dan PIN-nya cocok.
+PIN diatur oleh pemilik lewat Kelola Pengguna. Nilainya tidak ditulis di dokumen mana pun.
 
-| No | Username | Nama tampil di layar | Peran | PIN |
-|---|---|---|---|---|
-| 1 | `pemilik` | Pemilik Toko | **Pemilik** | **123456** |
-| 2 | `penerus` | Penerus Usaha | **Penerus Usaha** | **123456** |
-| 3 | `kasir` | Kasir Toko | **Kasir** | **123456** |
-
-**Hasil verifikasi (2026-12-13):**
-
-```
-pemilik : peran=pemilik        aktif=true  · PIN 123456 → COCOK
-penerus : peran=penerus_usaha  aktif=true  · PIN 123456 → COCOK
-kasir   : peran=kasir          aktif=true  · PIN 123456 → COCOK
-```
+| No | Username | Nama tampil di layar | Peran |
+|---|---|---|---|
+| 1 | `pemilik` | Pemilik Toko | **Pemilik** |
+| 2 | `penerus` | Penerus Usaha | **Pemilik** |
+| 3 | `kasir` | Kasir Toko | **Kasir** |
 
 **Catatan penting untuk demo/laporan:**
 
 - Nama akun "Penerus Usaha" = **Bu Santi** (penerus usaha) pada narasi proposal.
 - Login memakai **pilih akun → masukkan PIN 6 angka** (tidak ada kolom username yang diketik; akun dipilih dari daftar).
-- PIN disimpan sebagai hash (bcrypt), bukan teks biasa, sehingga PIN tidak bisa dibaca dari basis data — hanya dicek kecocokannya (itulah yang diverifikasi di atas).
-- Akun dibuat oleh perintah `npm run seed`. Perintah itu **tidak menimpa** akun yang sudah ada, jadi jika PIN pernah diubah, seed tidak mengembalikannya ke `123456`.
+- PIN disimpan sebagai hash (bcrypt), bukan teks biasa, sehingga PIN tidak bisa dibaca dari basis data — hanya dicek kecocokannya.
+- Akun dibuat oleh perintah `npm run seed`. Perintah itu **tidak menimpa** akun yang sudah ada, jadi PIN yang sudah diganti tidak dikembalikan oleh seed.
 
 ---
 
