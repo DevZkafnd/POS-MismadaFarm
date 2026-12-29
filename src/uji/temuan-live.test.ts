@@ -382,6 +382,66 @@ describe("FR-09 batas retur, FR-16 hutang jatuh tempo, harga jual Rp 0", () => {
     await terima(id, 2);
     expect(await stok(id)).toBe(2);
   });
+
+  describe("pembatalan sesudah retur hanya mengembalikan stok yang belum diretur", () => {
+    const batalkan = (idTransaksi: string) =>
+      baca(rBatal.POST(permintaan("/", { alasan: "uji" }), konteks(idTransaksi)));
+
+    it("U-66 jual 3, retur 1, batal: stok kembali 3, bukan 4", async () => {
+      const id = await barangBaru({ stokAwal: 3 });
+      const { idTransaksi } = await jual(id, 3);
+      expect(await stok(id)).toBe(0);
+      const asal = { jenis: "pelanggan", idDetailPenjualan: await detailJual(idTransaksi) };
+      expect((await retur(id, 1, asal)).status).toBe(201);
+      expect(await stok(id)).toBe(1);
+      expect((await batalkan(idTransaksi)).status).toBe(200);
+      expect(await stok(id)).toBe(3);
+    });
+
+    it("U-67 barang titipan: jual 3, retur 1, batal: stok kembali 3", async () => {
+      const id = await barangBaru();
+      await terima(id, 3, { jenis: "titipan" });
+      const { idTransaksi } = await jual(id, 3);
+      expect(await stok(id)).toBe(0);
+      const asal = { jenis: "pelanggan", idDetailPenjualan: await detailJual(idTransaksi) };
+      expect((await retur(id, 1, asal)).status).toBe(201);
+      expect((await batalkan(idTransaksi)).status).toBe(200);
+      expect(await stok(id)).toBe(3);
+    });
+
+    it("U-68 semua sudah diretur, retur pecahan, dan dua baris barang yang sama", async () => {
+      const habis = await barangBaru({ stokAwal: 3 });
+      const t1 = await jual(habis, 3);
+      const d1 = await detailJual(t1.idTransaksi);
+      await retur(habis, 1, { jenis: "pelanggan", idDetailPenjualan: d1 });
+      await retur(habis, 2, { jenis: "pelanggan", idDetailPenjualan: d1 });
+      expect((await batalkan(t1.idTransaksi)).status).toBe(200);
+      expect(await stok(habis)).toBe(3);
+
+      const id = await barangBaru({ stokAwal: 5 });
+      const baris = (jumlah: number) => ({
+        idBarang: id, namaItem: "Uji", jumlah, hargaSatuan: 5000, jalurInput: "katalog",
+      });
+      const t2 = await jual(id, 0, { items: [baris(3), baris(2)] });
+      expect(t2.status).toBe(200);
+      const d2 = await satu<{ id: number }>(
+        db,
+        sql`SELECT id_detail id FROM detail_penjualan WHERE id_transaksi = ${t2.idTransaksi} AND jumlah = 3`,
+      );
+      await retur(id, 0.5, { jenis: "pelanggan", idDetailPenjualan: Number(d2.id) });
+      expect((await batalkan(t2.idTransaksi)).status).toBe(200);
+      expect(await stok(id)).toBe(5);
+    });
+
+    it("U-69 retur dan dua pembatalan bersamaan tidak menggandakan stok", async () => {
+      const id = await barangBaru({ stokAwal: 3 });
+      const { idTransaksi } = await jual(id, 3);
+      const asal = { jenis: "pelanggan", idDetailPenjualan: await detailJual(idTransaksi) };
+      const hasil = await Promise.all([retur(id, 1, asal), batalkan(idTransaksi), batalkan(idTransaksi)]);
+      expect(hasil.slice(1).map((h) => h.status).sort()).toEqual([200, 400]);
+      expect(await stok(id)).toBe(3);
+    });
+  });
 });
 
 describe("Kas dan laba (basis terpisah agar angkanya pasti)", () => {
