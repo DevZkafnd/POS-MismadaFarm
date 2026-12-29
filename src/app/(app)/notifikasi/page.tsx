@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Ikon from "@/components/Ikon";
+import { formatJumlah } from "@/lib/angka";
 
 /**
  * Notifikasi (F10 / FR-08, BR-04): stok ≤ minimum, hampir kedaluwarsa,
@@ -98,7 +99,7 @@ export default function HalamanNotifikasi() {
           <ItemBaris
             key={b.idBarang}
             kiri={b.namaBarang}
-            kanan={`sisa ${b.stokTotal} / min ${b.stokMinimum} ${b.satuan}`}
+            kanan={`sisa ${formatJumlah(b.stokTotal)} / min ${formatJumlah(b.stokMinimum)} ${b.satuan}`}
           />
         ))}
       </Kartu>
@@ -113,7 +114,7 @@ export default function HalamanNotifikasi() {
           <ItemBaris
             key={b.idBatch}
             kiri={b.namaBarang}
-            kanan={`exp ${b.tglKedaluwarsa ?? "—"} · ${b.jumlahSisa} ${b.satuan}`}
+            kanan={`exp ${b.tglKedaluwarsa ?? "—"} · ${formatJumlah(b.jumlahSisa)} ${b.satuan}`}
           />
         ))}
       </Kartu>

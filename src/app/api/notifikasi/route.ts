@@ -55,6 +55,7 @@ export async function GET() {
       .where(
         and(
           eq(barang.tipe, "barang"),
+          eq(barang.aktif, true),
           sql`${barang.stokMinimum} > 0`,
           sql`coalesce(${stokAgregat.stokTotal}, 0) <= ${barang.stokMinimum}`,
         ),
@@ -75,6 +76,7 @@ export async function GET() {
       .innerJoin(barang, eq(stokBatch.idBarang, barang.idBarang))
       .where(
         and(
+          eq(barang.aktif, true),
           isNotNull(stokBatch.tglKedaluwarsa),
           sql`${stokBatch.jumlahSisa} > 0`,
           lte(stokBatch.tglKedaluwarsa, batasKedaluwarsa),
@@ -94,14 +96,25 @@ export async function GET() {
       })
       .from(piutang)
       .innerJoin(pelanggan, eq(piutang.idPelanggan, pelanggan.idPelanggan))
-      .where(and(sql`${piutang.status} <> 'lunas'`, lte(piutang.jatuhTempo, batasKedaluwarsa)))
+      .where(
+        and(
+          eq(pelanggan.aktif, true),
+          sql`${piutang.status} <> 'lunas'`,
+          lte(piutang.jatuhTempo, batasKedaluwarsa),
+        ),
+      )
       .orderBy(asc(piutang.jatuhTempo));
 
     return Response.json({
       hariIni,
       ambangKedaluwarsaHari: AMBANG_KEDALUWARSA_HARI,
-      stokRendah,
-      hampirKedaluwarsa,
+      // NUMERIC dibaca sebagai teks "15.000"; kirim sebagai angka (D-04).
+      stokRendah: stokRendah.map((b) => ({
+        ...b,
+        stokMinimum: Number(b.stokMinimum),
+        stokTotal: Number(b.stokTotal),
+      })),
+      hampirKedaluwarsa: hampirKedaluwarsa.map((b) => ({ ...b, jumlahSisa: Number(b.jumlahSisa) })),
       kasbonJatuhTempo,
     });
   } catch (galat) {

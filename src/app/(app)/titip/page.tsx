@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Ikon from "@/components/Ikon";
+import { formatJumlah } from "@/lib/angka";
 import { LABEL_STATUS_TITIP, type StatusTitip } from "@/lib/domain/titip";
 
 /**
@@ -116,7 +117,7 @@ export default function HalamanTitip() {
               <div className="flex flex-col gap-1">
                 <div className="flex justify-between text-xs text-zinc-500">
                   <span>
-                    Laku {t.jumlahLaku} / {t.jumlahTitip} {t.satuan}
+                    Laku {formatJumlah(t.jumlahLaku)} / {formatJumlah(t.jumlahTitip)} {t.satuan}
                   </span>
                   <span>{Math.round(persen)}%</span>
                 </div>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Ikon from "@/components/Ikon";
+import { formatJumlah } from "@/lib/angka";
 import { izinkan, usePenggunaAktif } from "@/lib/auth/klien";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
 import { useCariBarang } from "@/lib/klienApi";
@@ -383,7 +384,7 @@ function DaftarRetur() {
                   </span>
                 </p>
                 <p className="text-xs text-zinc-500">
-                  {r.jumlah} {r.satuan} · {r.tanggal} · {r.alasan}
+                  {formatJumlah(r.jumlah)} {r.satuan} · {r.tanggal} · {r.alasan}
                 </p>
               </div>
               <span className="shrink-0 font-semibold text-emerald-800">{rupiah.format(r.nilai)}</span>
