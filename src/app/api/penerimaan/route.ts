@@ -12,6 +12,7 @@ import {
   stokBatch,
   titipJual,
 } from "@/lib/db/schema";
+import { galatHargaBeli } from "@/lib/domain/harga";
 import { bacaJson, butuhDb, GalatHttp, responsGalat } from "@/lib/http";
 import { catatAktivitas } from "@/lib/log";
 import { skemaPenerimaan } from "@/lib/validasi/penerimaan";
@@ -94,6 +95,8 @@ export async function POST(req: Request) {
         if (!master) {
           throw new GalatHttp(404, "barang_tidak_ada", `Barang #${item.idBarang} tidak ditemukan.`);
         }
+        const tolak = galatHargaBeli(master.tipe, item.hargaBeli);
+        if (tolak) throw new GalatHttp(400, "harga_kosong", `${master.namaBarang}: ${tolak}.`);
 
         const [detail] = await tx
           .insert(detailPenerimaan)

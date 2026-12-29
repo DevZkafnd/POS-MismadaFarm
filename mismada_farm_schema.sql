@@ -67,13 +67,15 @@ CREATE TABLE pemasok (
     id_pemasok  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     nama        TEXT NOT NULL,
     no_hp       TEXT,
-    jenis       TEXT          -- ERD tidak merinci nilai; isi bebas (mis. distributor, penitip)
+    jenis       TEXT,         -- ERD tidak merinci nilai; isi bebas (mis. distributor, penitip)
+    aktif       BOOLEAN NOT NULL DEFAULT TRUE    -- [TAMBAHAN] nonaktif = tidak tampil, tidak dihapus
 );
 
 CREATE TABLE pelanggan (
     id_pelanggan  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     nama          TEXT NOT NULL,
-    no_hp         TEXT
+    no_hp         TEXT,
+    aktif         BOOLEAN NOT NULL DEFAULT TRUE  -- [TAMBAHAN]
 );
 COMMENT ON TABLE pelanggan IS 'Data pribadi: akses dibatasi sesuai peran (NFR-04, UU PDP).';
 
@@ -88,7 +90,9 @@ CREATE TABLE barang (
     harga_jual_aktif     BIGINT   NOT NULL DEFAULT 0 CHECK (harga_jual_aktif >= 0),   -- satu harga aktif (BR-01)
     harga_beli_terakhir  BIGINT   NOT NULL DEFAULT 0 CHECK (harga_beli_terakhir >= 0),
     stok_minimum         NUMERIC(12,3) NOT NULL DEFAULT 0 CHECK (stok_minimum >= 0),  -- BR-04
-    cepat_rusak          BOOLEAN  NOT NULL DEFAULT FALSE             -- FEFO (BR-03)
+    cepat_rusak          BOOLEAN  NOT NULL DEFAULT FALSE,            -- FEFO (BR-03)
+    favorit              BOOLEAN  NOT NULL DEFAULT FALSE,            -- tombol favorit di layar Jual (BR-02)
+    aktif                BOOLEAN  NOT NULL DEFAULT TRUE              -- [TAMBAHAN]
 );
 -- Barcode unik bila ada; barang tanpa barcode boleh banyak (BR-02).
 CREATE UNIQUE INDEX uq_barang_barcode ON barang (kode_barcode) WHERE kode_barcode IS NOT NULL;
@@ -322,12 +326,12 @@ CREATE TABLE pengeluaran (
     kategori        TEXT   NOT NULL,
     jumlah          BIGINT NOT NULL CHECK (jumlah > 0),
     tanggal         DATE   NOT NULL DEFAULT CURRENT_DATE,
-    dicatat_oleh    BIGINT NOT NULL REFERENCES pengguna(id_pengguna)
+    dicatat_oleh    BIGINT NOT NULL REFERENCES pengguna(id_pengguna),
+    aktif           BOOLEAN NOT NULL DEFAULT TRUE               -- [TAMBAHAN]
 );
 CREATE INDEX ix_pengeluaran_lini_tanggal ON pengeluaran (id_lini, tanggal);
 COMMENT ON TABLE pengeluaran IS
-  'Pengeluaran yang tidak bisa dipisah per lini dicatat pada lini umum (BR-10); '
-  'tambahkan baris lini "Umum" bila tim memutuskan memakainya.';
+  'Pengeluaran yang tidak bisa dipisah per lini dicatat pada lini "Umum" (BR-10).';
 
 -- ---- Log aktivitas (F08, FR-17) ---------------------------------------------
 CREATE TABLE log_aktivitas (
@@ -420,7 +424,8 @@ INSERT INTO lini_usaha (nama_lini) VALUES
     ('Pupuk Subsidi'),
     ('Kerupuk Kulit'),
     ('Sewa Traktor'),
-    ('Pasca Panen');
+    ('Pasca Panen'),
+    ('Umum');          -- khusus pengeluaran, tidak untuk barang (BR-10)
 
 -- Akun awal TIDAK dibuat di sini karena password_hash harus dihasilkan aplikasi
 -- (argon2/bcrypt). Buat lewat skrip seed aplikasi: 1 pemilik, 1 kasir.
@@ -433,5 +438,5 @@ COMMIT;
 --  SELECT count(*) FROM information_schema.tables
 --   WHERE table_schema = 'public' AND table_type = 'BASE TABLE';   -- harus 23
 --  SELECT * FROM peran;        -- 2 baris
---  SELECT * FROM lini_usaha;   -- 5 baris
+--  SELECT * FROM lini_usaha;   -- 6 baris
 -- =============================================================================

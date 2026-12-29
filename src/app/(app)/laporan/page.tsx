@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Ikon from "@/components/Ikon";
+import { formatJumlah } from "@/lib/angka";
 import {
   bikinCsvLaporan,
   bikinExcel,
@@ -37,7 +38,9 @@ type MarginBarang = {
   namaBarang: string;
   hargaJual: number;
   hargaBeli: number;
-  marginPersen: number;
+  /** null = harga beli belum diisi, jadi margin tidak diketahui. */
+  marginPersen: number | null;
+  labaBelumAkurat: boolean;
   terjual: number;
   omzet: number;
   labaKotor: number;
@@ -48,6 +51,8 @@ type Laporan = {
   konsolidasi: Konsolidasi;
   perLini: BarisLini[];
   marginBarang: MarginBarang[];
+  pengeluaranUmum: number;
+  belumAkurat: { jumlahBarang: number; omzetBarang: number; omzetManual: number };
 };
 
 const rupiah = new Intl.NumberFormat("id-ID", {
@@ -224,6 +229,38 @@ export default function HalamanLaporan() {
             />
           </section>
 
+          {data.pengeluaranUmum > 0 && (
+            <p className="text-sm text-zinc-600">
+              Pengeluaran di atas termasuk {rupiah.format(data.pengeluaranUmum)} dari lini Umum, yang
+              tidak masuk tabel per lini.
+            </p>
+          )}
+
+          {(data.belumAkurat.jumlahBarang > 0 || data.belumAkurat.omzetManual > 0) && (
+            <div
+              role="note"
+              className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+            >
+              <Ikon nama="peringatan" className="mt-0.5 h-4 w-4 shrink-0" />
+              <div>
+                <p className="font-semibold">Laba belum akurat, kemungkinan terlalu tinggi.</p>
+                {data.belumAkurat.jumlahBarang > 0 && (
+                  <p>
+                    {data.belumAkurat.jumlahBarang} barang terjual saat harga belinya masih Rp 0
+                    (omzet {rupiah.format(data.belumAkurat.omzetBarang)}). Lengkapi di Cek Stok &amp;
+                    Barang, saring “Harga beli kosong”. Penjualan yang sudah tercatat tidak berubah.
+                  </p>
+                )}
+                {data.belumAkurat.omzetManual > 0 && (
+                  <p>
+                    Item Harga Manual (omzet {rupiah.format(data.belumAkurat.omzetManual)}) juga
+                    dihitung tanpa harga beli.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
           <BagianTabel judul="Laba-Rugi per Lini Usaha">
             <thead className="bg-zinc-100 text-zinc-600">
               <tr>
@@ -272,11 +309,20 @@ export default function HalamanLaporan() {
             <tbody>
               {data.marginBarang.map((b) => (
                 <tr key={b.idBarang} className="border-t border-zinc-100">
-                  <Td>{b.namaBarang}</Td>
+                  <Td>
+                    {b.namaBarang}
+                    {b.labaBelumAkurat && (
+                      <span className="block text-xs font-medium text-amber-800">
+                        Laba belum akurat: ada yang terjual tanpa harga beli
+                      </span>
+                    )}
+                  </Td>
                   <Td kanan>{rupiah.format(b.hargaJual)}</Td>
                   <Td kanan>{rupiah.format(b.hargaBeli)}</Td>
-                  <Td kanan>{persen.format(b.marginPersen)}%</Td>
-                  <Td kanan>{b.terjual}</Td>
+                  <Td kanan>
+                    {b.marginPersen === null ? "Harga beli kosong" : `${persen.format(b.marginPersen)}%`}
+                  </Td>
+                  <Td kanan>{formatJumlah(b.terjual)}</Td>
                   <Td kanan tebal>{rupiah.format(b.labaKotor)}</Td>
                 </tr>
               ))}

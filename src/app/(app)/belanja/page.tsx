@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Ikon from "@/components/Ikon";
+import { formatJumlah } from "@/lib/angka";
 
 /**
  * Daftar belanja (F20): barang dengan stok ≤ minimum.
@@ -85,12 +86,12 @@ export default function HalamanBelanja() {
             </div>
             <div className="flex flex-col gap-1 text-sm sm:items-end sm:text-right">
               <p className="text-zinc-600">
-                stok {b.stokTotal} / min {b.stokMinimum} {b.satuan}
+                stok {formatJumlah(b.stokTotal)} / min {formatJumlah(b.stokMinimum)} {b.satuan}
               </p>
               {b.kekurangan > 0 && (
                 <span className="inline-flex w-fit items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900">
                   <Ikon nama="peringatan" className="h-3.5 w-3.5" />
-                  kurang {b.kekurangan} {b.satuan}
+                  kurang {formatJumlah(b.kekurangan)} {b.satuan}
                 </span>
               )}
             </div>

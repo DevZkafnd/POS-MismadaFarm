@@ -9,8 +9,9 @@ config({ path: ".env.local" });
  *
  * 1. Baris `detail_penjualan` dengan jalur_input 'favorit' diubah menjadi 'katalog'.
  * 2. CHECK constraint jalur_input diganti menjadi ('scan','katalog','manual').
- * 3. Kolom `barang.favorit` beserta indeks `ix_barang_favorit` dihapus
- *    (fitur favorit diganti pemilihan item katalog manual di layar Jual).
+ *
+ * Dulu skrip ini juga menghapus kolom `barang.favorit`. Kolom itu dipakai lagi
+ * sejak 29 Desember 2026 (D-02), jadi langkah penghapusannya dicabut.
  *
  * Aman dijalankan berulang kali.
  */
@@ -41,11 +42,6 @@ async function main() {
       console.log(`Baris detail_penjualan dipindah favorit→katalog: ${dipindah.count}`);
       await tx`ALTER TABLE detail_penjualan ADD CONSTRAINT detail_penjualan_jalur_input_check CHECK (jalur_input IN ('scan','katalog','manual'))`;
       console.log("CHECK baru dipasang: jalur_input IN ('scan','katalog','manual')");
-
-      // 3. Hapus kolom & indeks favorit.
-      await tx`DROP INDEX IF EXISTS ix_barang_favorit`;
-      await tx`ALTER TABLE barang DROP COLUMN IF EXISTS favorit`;
-      console.log("Kolom barang.favorit & indeks ix_barang_favorit dihapus");
     });
     console.log("✓ Migrasi katalog selesai");
   } catch (err) {

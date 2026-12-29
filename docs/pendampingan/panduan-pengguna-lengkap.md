@@ -137,7 +137,8 @@ Menu dikelompokkan mengikuti **5 tahap alur kerja toko**: (1) Belanja & Pengadaa
 - **Cara pakai:**
   1. Pilih cara memasukkan barang (tiga tab):
      - **Pindai Barcode** → tekan **Buka Kamera**, arahkan ke barcode; atau ketik/tempel kode lalu **Cari**.
-     - **Katalog** → telusuri/ketik nama produk, lalu ketuk kartu produk untuk masuk keranjang (tanpa perlu barcode).
+     - **Favorit** → ketuk tombol besar barang yang paling sering dijual. Barang lain dicari di kolom pencarian atau
+       daftar Katalog di bawahnya. Pemilik menandai favorit lewat Cek Stok & Barang → Ubah Barang.
      - **Harga Manual** → isi **Nama item**, pilih **Lini usaha**, isi **Harga (Rp)** dan **Jumlah**, lalu **Tambah ke Keranjang** (harga ini hanya untuk transaksi ini, **tidak mengubah** harga master).
   2. Di **Keranjang**: atur jumlah dengan **− / +**, ubah harga (khusus item manual), atau **Hapus**.
   3. Tekan **Bayar**.
@@ -266,7 +267,7 @@ Menu dikelompokkan mengikuti **5 tahap alur kerja toko**: (1) Belanja & Pengadaa
 ### 5.1 Kasir (fokus pencatatan harian)
 
 1. Buka toko: **Dasbor** → bila perlu **Cek Stok**.
-2. Melayani pelanggan: **Jual Barang** (pindai/katalog/manual) → **Bayar**.
+2. Melayani pelanggan: **Jual Barang** (pindai/favorit/manual) → **Bayar**.
 3. Mencatat barang masuk saat ada kiriman (boleh Kasir): **Penerimaan Barang** (tunai/kredit/titipan).
 4. Bila pelanggan berutang: ubah pembayaran ke **Kasbon** (pilih pelanggan + jatuh tempo).
 5. Bila barang dikembalikan pelanggan: catat di **Retur** (jenis Retur Pelanggan).

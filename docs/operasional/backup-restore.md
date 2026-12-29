@@ -5,7 +5,8 @@ kata sandi apa pun, dan jangan menambahkannya.
 
 ## 1. Yang dibutuhkan
 
-- PostgreSQL Client Tools (`pg_dump`, `pg_restore`), versinya **sama atau lebih baru** daripada server.
+- PostgreSQL Client Tools (`pg_dump`, `pg_restore`), versinya **sama atau lebih baru** daripada server. Server produksi
+  memakai versi **18**, jadi alat versi 17 ditolak.
   Skrip mencarinya di `C:\Program Files\PostgreSQL\<versi>\bin`, lalu di PATH. Lokasi lain: isi variabel `PG_BIN`.
 - `.env.local` berisi `DATABASE_URL`. Untuk Neon, pakai alamat **langsung** (tanpa `-pooler`) saat mencadangkan.
 

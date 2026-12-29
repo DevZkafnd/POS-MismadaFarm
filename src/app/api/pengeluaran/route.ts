@@ -32,6 +32,7 @@ export async function GET() {
       })
       .from(pengeluaran)
       .innerJoin(liniUsaha, eq(pengeluaran.idLini, liniUsaha.idLini))
+      .where(eq(pengeluaran.aktif, true))
       .orderBy(desc(pengeluaran.tanggal), desc(pengeluaran.idPengeluaran))
       .limit(100);
 

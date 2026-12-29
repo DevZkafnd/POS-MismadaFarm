@@ -61,6 +61,7 @@ export const pemasok = pgTable("pemasok", {
   nama: text("nama").notNull(),
   noHp: text("no_hp"),
   jenis: text("jenis"),
+  aktif: boolean("aktif").notNull().default(true),
 });
 
 export const pelanggan = pgTable("pelanggan", {
@@ -69,6 +70,7 @@ export const pelanggan = pgTable("pelanggan", {
     .primaryKey(),
   nama: text("nama").notNull(),
   noHp: text("no_hp"),
+  aktif: boolean("aktif").notNull().default(true),
 });
 
 export const barang = pgTable(
@@ -89,6 +91,10 @@ export const barang = pgTable(
     stokMinimum: numeric("stok_minimum", { precision: 12, scale: 3 }).notNull().default("0"),
     // Cepat rusak → dipakai FEFO (BR-03).
     cepatRusak: boolean("cepat_rusak").notNull().default(false),
+    // Tombol favorit di layar Jual (BR-02).
+    favorit: boolean("favorit").notNull().default(false),
+    // Nonaktif = tidak tampil di daftar mana pun, tetapi riwayatnya tetap ada.
+    aktif: boolean("aktif").notNull().default(true),
   },
   (t) => [
     check("barang_tipe_check", sql`${t.tipe} in ('barang','jasa')`),
@@ -505,6 +511,7 @@ export const pengeluaran = pgTable(
     dicatatOleh: bigint("dicatat_oleh", { mode: "number" })
       .notNull()
       .references(() => pengguna.idPengguna),
+    aktif: boolean("aktif").notNull().default(true),
   },
   (t) => [
     check("pengeluaran_jumlah_check", sql`${t.jumlah} > 0`),

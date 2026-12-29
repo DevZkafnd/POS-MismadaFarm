@@ -18,8 +18,8 @@ const HARAPAN: Record<
   Record<NamaPeran, string | null>
 > = {
   [SUMBER_DAYA.DASBOR]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: V },
-  // Penjualan: hanya Kasir yang menjual; Pemilik hanya melihat.
-  [SUMBER_DAYA.PENJUALAN]: { [PERAN.PEMILIK]: L, [PERAN.KASIR]: V },
+  // Penjualan: Pemilik juga melayani pembeli (D-01).
+  [SUMBER_DAYA.PENJUALAN]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: V },
   [SUMBER_DAYA.RETUR_PELANGGAN]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: V },
   [SUMBER_DAYA.RETUR_PEMASOK]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: null },
   [SUMBER_DAYA.KASBON]: { [PERAN.PEMILIK]: V, [PERAN.KASIR]: V },
@@ -58,21 +58,21 @@ describe("PETA IZIN (dua peran: Pemilik & Kasir)", () => {
 
 describe("turunan peta izin", () => {
   it("bolehLihat benar untuk 'lihat' maupun 'ubah', salah untuk null", () => {
-    expect(bolehLihat(PERAN.PEMILIK, SUMBER_DAYA.PENJUALAN)).toBe(true); // lihat
+    expect(bolehLihat(PERAN.PEMILIK, SUMBER_DAYA.PENJUALAN)).toBe(true); // ubah
     expect(bolehLihat(PERAN.KASIR, SUMBER_DAYA.PENJUALAN)).toBe(true); // ubah
     expect(bolehLihat(PERAN.KASIR, SUMBER_DAYA.LAPORAN)).toBe(false); // null
   });
 
   it("bolehUbah hanya benar untuk 'ubah'", () => {
     expect(bolehUbah(PERAN.KASIR, SUMBER_DAYA.PENJUALAN)).toBe(true);
-    expect(bolehUbah(PERAN.PEMILIK, SUMBER_DAYA.PENJUALAN)).toBe(false); // Pemilik tidak menjual
+    expect(bolehUbah(PERAN.PEMILIK, SUMBER_DAYA.PENJUALAN)).toBe(true); // D-01
     expect(bolehUbah(PERAN.PEMILIK, SUMBER_DAYA.PEMBATALAN)).toBe(true);
     expect(bolehUbah(PERAN.KASIR, SUMBER_DAYA.PEMBATALAN)).toBe(false);
     expect(bolehUbah(PERAN.KASIR, SUMBER_DAYA.LAPORAN)).toBe(false); // null
   });
 
-  it("Pemilik tidak menjual: hanya melihat penjualan, Kasir yang ber-'ubah'", () => {
-    expect(peranYangBoleh(SUMBER_DAYA.PENJUALAN, AKSES.UBAH)).toEqual([PERAN.KASIR]);
+  it("penjualan dilakukan Pemilik maupun Kasir (D-01)", () => {
+    expect(peranYangBoleh(SUMBER_DAYA.PENJUALAN, AKSES.UBAH)).toEqual([PERAN.PEMILIK, PERAN.KASIR]);
   });
 
   it("penerimaan, titip jual, dan pengeluaran dicatat Pemilik maupun Kasir (T-5)", () => {

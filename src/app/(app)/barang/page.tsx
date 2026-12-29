@@ -7,6 +7,8 @@ import Ikon from "@/components/Ikon";
 import PemindaiBarcode from "@/components/PemindaiBarcode";
 import { izinkan, usePenggunaAktif } from "@/lib/auth/klien";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
+import { formatJumlah } from "@/lib/angka";
+import { galatHargaBeli, galatHargaJual, peringatanHarga } from "@/lib/domain/harga";
 import { ambilDenganAsal, ambilJson, kirimJson, pesanGalat } from "@/lib/klienApi";
 
 type Barang = {
@@ -21,8 +23,17 @@ type Barang = {
   hargaBeliTerakhir: number | null;
   stokMinimum: number;
   cepatRusak: boolean;
+  favorit: boolean;
   stokTotal: number;
 };
+
+type SaringanHarga = "" | "beli_kosong" | "jual_kosong";
+
+const SARINGAN: { nilai: SaringanHarga; label: string }[] = [
+  { nilai: "", label: "Semua barang" },
+  { nilai: "beli_kosong", label: "Harga beli kosong" },
+  { nilai: "jual_kosong", label: "Harga jual Rp 0" },
+];
 
 type Lini = { idLini: number; namaLini: string };
 
@@ -45,7 +56,9 @@ function LayarBarang() {
   const { pengguna } = usePenggunaAktif();
   const peran = pengguna?.peran;
   const [q, setQ] = useState("");
+  const [saringan, setSaringan] = useState<SaringanHarga>("");
   const [barang, setBarang] = useState<Barang[]>([]);
+  const [total, setTotal] = useState(0);
   const [memuat, setMemuat] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
   const [pesan, setPesan] = useState<string | null>(null);
@@ -53,14 +66,15 @@ function LayarBarang() {
   const [diubah, setDiubah] = useState<{ barang: Barang; bagian: "data" | "harga" } | null>(null);
   const [tambahBaru, setTambahBaru] = useState(parameter.get("tambah") === "1");
 
-  const cari = useCallback(async (kata: string) => {
+  const cari = useCallback(async (kata: string, harga: SaringanHarga) => {
     setMemuat(true);
     setGalat(null);
     try {
-      const hasil = await ambilDenganAsal<{ barang: Barang[] }>(
-        `/api/barang?q=${encodeURIComponent(kata)}&limit=200`,
+      const hasil = await ambilDenganAsal<{ barang: Barang[]; total: number }>(
+        `/api/barang?q=${encodeURIComponent(kata)}&limit=200${harga ? `&harga=${harga}` : ""}`,
       );
       setBarang(hasil.data.barang);
+      setTotal(hasil.data.total);
       setDariSalinan(hasil.dariSalinan);
     } catch (e) {
       setGalat(pesanGalat(e));
@@ -70,9 +84,9 @@ function LayarBarang() {
   }, []);
 
   useEffect(() => {
-    const timer = setTimeout(() => void cari(q), 300);
+    const timer = setTimeout(() => void cari(q, saringan), 300);
     return () => clearTimeout(timer);
-  }, [q, cari]);
+  }, [q, saringan, cari]);
 
   const bolehUbahHarga = izinkan(peran, SUMBER_DAYA.HARGA_BARANG, "ubah");
   const bolehTambah = izinkan(peran, SUMBER_DAYA.MASTER_BARANG, "ubah");
@@ -107,6 +121,26 @@ function LayarBarang() {
         className="min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-zinc-900"
       />
 
+      {bolehUbahHarga && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Saring harga">
+          {SARINGAN.map((s) => (
+            <button
+              key={s.nilai}
+              type="button"
+              aria-pressed={saringan === s.nilai}
+              onClick={() => setSaringan(s.nilai)}
+              className={`min-h-11 rounded-lg border px-3 text-sm font-semibold transition-colors ${
+                saringan === s.nilai
+                  ? "border-emerald-600 bg-emerald-600 text-white"
+                  : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100"
+              }`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {galat && (
         <p className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
           <Ikon nama="peringatan" className="h-4 w-4 shrink-0" />
@@ -132,7 +166,11 @@ function LayarBarang() {
       )}
 
       <p className="text-sm text-zinc-500">
-        {memuat ? "Memuat…" : `${barang.length} barang ditemukan`}
+        {memuat
+          ? "Memuat…"
+          : total > barang.length
+            ? `Tampil ${barang.length} dari ${total} barang. Ketik nama untuk mencari yang lain.`
+            : `${barang.length} barang ditemukan`}
       </p>
 
       <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm">
@@ -151,10 +189,15 @@ function LayarBarang() {
             {barang.map((b) => (
               <tr key={b.idBarang} className="border-t border-zinc-100">
                 <td className="px-3 py-3">
-                  <span className="font-medium text-zinc-900">{b.namaBarang}</span>
+                  <span className="font-medium text-zinc-900">{b.namaBarang}</span>{" "}
                   {b.tipe === "jasa" && (
-                    <span className="ml-2 inline-block rounded-full bg-amber-100 px-2.5 py-0.5 align-middle text-xs font-medium text-amber-900">
-                      jasa
+                    <span className="ml-1 inline-block rounded-full bg-amber-100 px-2.5 py-0.5 align-middle text-xs font-medium text-amber-900">
+                      Jasa
+                    </span>
+                  )}{" "}
+                  {b.favorit && (
+                    <span className="ml-1 inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 align-middle text-xs font-medium text-emerald-900">
+                      Favorit
                     </span>
                   )}
                   {b.kodeBarcode && (
@@ -163,7 +206,7 @@ function LayarBarang() {
                 </td>
                 <td className="px-3 py-3 text-zinc-600">{b.namaLini}</td>
                 <td className="px-3 py-3">
-                  {b.tipe === "jasa" ? "—" : `${b.stokTotal} ${b.satuan}`}
+                  {b.tipe === "jasa" ? "—" : `${formatJumlah(b.stokTotal)} ${b.satuan}`}
                   {b.tipe !== "jasa" && b.stokTotal <= 0 && bolehTerima && (
                     <Link
                       href={`/penerimaan?cari=${encodeURIComponent(b.namaBarang)}`}
@@ -216,7 +259,7 @@ function LayarBarang() {
           onSukses={() => {
             setPesan(`Harga ${diubah.barang.namaBarang} tersimpan.`);
             setDiubah(null);
-            void cari(q);
+            void cari(q, saringan);
           }}
         />
       )}
@@ -232,7 +275,7 @@ function LayarBarang() {
             setPesan(teks);
             setDiubah(null);
             setTambahBaru(false);
-            void cari(q);
+            void cari(q, saringan);
           }}
         />
       )}
@@ -257,6 +300,9 @@ function DialogUbahHarga({
   const [memuat, setMemuat] = useState(false);
 
   async function simpan() {
+    const tolak =
+      galatHargaJual(barang.tipe, Number(hargaJual)) ?? galatHargaBeli(barang.tipe, Number(hargaBeli));
+    if (tolak) return setGalat(`${tolak}.`);
     setMemuat(true);
     setGalat(null);
     try {
@@ -290,8 +336,11 @@ function DialogUbahHarga({
         </h2>
         <p className="mt-1 text-sm text-zinc-500">{barang.namaBarang}</p>
 
-        <label className="mt-4 block text-sm font-medium text-zinc-700">Harga Jual (Rp)</label>
+        <label htmlFor="ubah-harga-jual" className="mt-4 block text-sm font-medium text-zinc-700">
+          Harga Jual (Rp)
+        </label>
         <input
+          id="ubah-harga-jual"
           type="number"
           inputMode="numeric"
           min={0}
@@ -300,8 +349,11 @@ function DialogUbahHarga({
           className="mt-1 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-zinc-900"
         />
 
-        <label className="mt-3 block text-sm font-medium text-zinc-700">Harga Beli (Rp)</label>
+        <label htmlFor="ubah-harga-beli" className="mt-3 block text-sm font-medium text-zinc-700">
+          Harga Beli (Rp)
+        </label>
         <input
+          id="ubah-harga-beli"
           type="number"
           inputMode="numeric"
           min={0}
@@ -309,6 +361,10 @@ function DialogUbahHarga({
           onChange={(e) => setHargaBeli(e.target.value)}
           className="mt-1 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-zinc-900"
         />
+
+        {barang.tipe === "barang" && (
+          <PeringatanHarga hargaJual={Number(hargaJual)} hargaBeli={Number(hargaBeli)} />
+        )}
 
         {galat && (
           <p className="mt-3 flex items-center gap-2 text-sm font-medium text-red-700">
@@ -341,6 +397,18 @@ function DialogUbahHarga({
   );
 }
 
+/** Peringatan salah ketik (D-05); tidak menghalangi penyimpanan. */
+function PeringatanHarga({ hargaJual, hargaBeli }: { hargaJual: number; hargaBeli: number }) {
+  const pesan = peringatanHarga(hargaJual, hargaBeli);
+  if (!pesan) return null;
+  return (
+    <p className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
+      <Ikon nama="peringatan" className="mt-0.5 h-4 w-4 shrink-0" />
+      {pesan}
+    </p>
+  );
+}
+
 /** Form tambah barang baru, atau ubah data barang bila `barang` diisi. */
 function DialogBarang({
   barang,
@@ -363,6 +431,7 @@ function DialogBarang({
   const [tglKedaluwarsa, setTglKedaluwarsa] = useState("");
   const [stokMinimum, setStokMinimum] = useState(String(Number(barang?.stokMinimum ?? 0)));
   const [cepatRusak, setCepatRusak] = useState(barang?.cepatRusak ?? false);
+  const [favorit, setFavorit] = useState(barang?.favorit ?? false);
   const [galat, setGalat] = useState<string | null>(null);
   const [memuat, setMemuat] = useState(false);
   const [bukaScanner, setBukaScanner] = useState(false);
@@ -382,8 +451,9 @@ function DialogBarang({
     if (!satuan.trim()) return setGalat("Satuan wajib diisi.");
 
     const isiStok = tipe === "barang" ? Number(stokAwal || 0) : 0;
-    if (isiStok > 0 && !barang && !(Number(hargaBeli) > 0)) {
-      return setGalat("Isi harga beli, supaya laba dari stok awal bisa dihitung.");
+    if (!barang) {
+      const tolak = galatHargaJual(tipe, Number(hargaJual)) ?? galatHargaBeli(tipe, Number(hargaBeli));
+      if (tolak) return setGalat(`${tolak}.`);
     }
 
     setMemuat(true);
@@ -395,6 +465,7 @@ function DialogBarang({
       satuan: satuan.trim(),
       stokMinimum: Number(stokMinimum) || 0,
       cepatRusak,
+      favorit,
     };
     try {
       if (barang) {
@@ -412,7 +483,7 @@ function DialogBarang({
         onSukses(
           tipe === "jasa"
             ? `${data.namaBarang} tersimpan.`
-            : `${data.namaBarang} tersimpan dengan stok ${hasil.barang.stokTotal} ${data.satuan}.`,
+            : `${data.namaBarang} tersimpan dengan stok ${formatJumlah(hasil.barang.stokTotal)} ${data.satuan}.`,
         );
       }
     } catch (e) {
@@ -511,8 +582,11 @@ function DialogBarang({
             {!barang && (
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-zinc-700">Harga Jual (Rp)</label>
+                  <label htmlFor="harga-jual" className="block text-sm font-medium text-zinc-700">
+                    Harga Jual (Rp){tipe === "barang" && " *"}
+                  </label>
                   <input
+                    id="harga-jual"
                     type="number"
                     inputMode="numeric"
                     min={0}
@@ -523,8 +597,11 @@ function DialogBarang({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-zinc-700">Harga Beli (Rp)</label>
+                  <label htmlFor="harga-beli" className="block text-sm font-medium text-zinc-700">
+                    Harga Beli (Rp){tipe === "barang" && " *"}
+                  </label>
                   <input
+                    id="harga-beli"
                     type="number"
                     inputMode="numeric"
                     min={0}
@@ -535,6 +612,19 @@ function DialogBarang({
                 </div>
               </div>
             )}
+
+            {tipe === "barang" && !barang && (
+              <PeringatanHarga hargaJual={Number(hargaJual)} hargaBeli={Number(hargaBeli)} />
+            )}
+
+            {barang &&
+              (galatHargaJual(tipe, barang.hargaJualAktif) ??
+                galatHargaBeli(tipe, barang.hargaBeliTerakhir ?? 0)) && (
+                <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
+                  <Ikon nama="peringatan" className="mt-0.5 h-4 w-4 shrink-0" />
+                  Harga barang ini belum lengkap. Isi lewat tombol Ubah Harga.
+                </p>
+              )}
 
             {tipe === "barang" && !barang && (
               <div className="grid grid-cols-2 gap-3">
@@ -574,7 +664,7 @@ function DialogBarang({
                 <p>
                   Stok sekarang:{" "}
                   <span className="font-semibold">
-                    {barang.stokTotal} {barang.satuan}
+                    {formatJumlah(barang.stokTotal)} {barang.satuan}
                   </span>
                 </p>
                 <p>
@@ -615,13 +705,22 @@ function DialogBarang({
               </div>
             )}
 
-            <div className="flex gap-4">
-              <label className="flex items-center gap-2">
+            <div className="flex flex-wrap gap-x-6">
+              <label className="flex min-h-11 items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={favorit}
+                  onChange={(e) => setFavorit(e.target.checked)}
+                  className="h-5 w-5 rounded border-zinc-300 text-emerald-600"
+                />
+                <span className="text-sm text-zinc-700">Favorit (tombol cepat di layar Jual)</span>
+              </label>
+              <label className="flex min-h-11 items-center gap-2">
                 <input
                   type="checkbox"
                   checked={cepatRusak}
                   onChange={(e) => setCepatRusak(e.target.checked)}
-                  className="h-4 w-4 rounded border-zinc-300 text-emerald-600"
+                  className="h-5 w-5 rounded border-zinc-300 text-emerald-600"
                 />
                 <span className="text-sm text-zinc-700">Cepat Rusak</span>
               </label>

@@ -8,7 +8,7 @@ import { SUMBER_DAYA } from "@/lib/auth/izin";
 
 /**
  * Halaman Keuangan (F14 pengeluaran + F18 hutang pemasok).
- * Hanya Pemilik yang boleh membuka (Tabel 4.10).
+ * Pengeluaran untuk Pemilik dan Kasir; hutang pemasok hanya Pemilik.
  */
 
 type Lini = { idLini: number; namaLini: string };
@@ -128,7 +128,7 @@ function TabPengeluaran({ onSukses }: { onSukses: () => void }) {
   useEffect(() => {
     let batal = false;
     Promise.all([
-      ambilJson<{ lini: Lini[] }>("/api/lini"),
+      ambilJson<{ lini: Lini[] }>("/api/lini?untuk=pengeluaran"),
       ambilJson<{ pengeluaran: Pengeluaran[] }>("/api/pengeluaran"),
     ])
       .then(([dataLini, dataKeluar]) => {
@@ -193,11 +193,13 @@ function TabPengeluaran({ onSukses }: { onSukses: () => void }) {
         <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4">
           <h2 className="font-semibold">Catat Pengeluaran</h2>
           <p className="text-xs text-zinc-500">
-            Pengeluaran yang tidak bisa dipisah dicatat di lini “Umum”.
+            Pengeluaran yang tidak bisa dipisah dicatat di lini “Umum”. Lini ini hanya tampil di
+            ringkasan laporan.
           </p>
 
-          <label className="text-sm font-medium">Lini usaha</label>
+          <label htmlFor="lini-pengeluaran" className="text-sm font-medium">Lini usaha</label>
           <select
+            id="lini-pengeluaran"
             value={idLini}
             onChange={(e) => setIdLini(Number(e.target.value))}
             className="min-h-12 rounded-xl border border-zinc-300 bg-white px-3"

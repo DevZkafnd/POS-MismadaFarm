@@ -25,9 +25,10 @@ import bcrypt from "bcryptjs";
 import { eq, sql } from "drizzle-orm";
 import { barang, liniUsaha, pengguna, peran, riwayatHarga, stokBatch } from "@/lib/db/schema";
 import { PERAN, type NamaPeran } from "@/lib/auth/peran";
+import { LINI_UMUM, adalahLiniUmum } from "@/lib/domain/lini";
 import { cariBarcodeDuplikat, validasiBarisBarang, type BarangImpor } from "@/lib/validasi/barang";
 
-const DAFTAR_LINI = ["Kelontong", "Pupuk Subsidi", "Kerupuk Kulit", "Sewa Traktor", "Pasca Panen"];
+const DAFTAR_LINI = ["Kelontong", "Pupuk Subsidi", "Kerupuk Kulit", "Sewa Traktor", "Pasca Panen", LINI_UMUM];
 
 /** Akun uji (2 peran: Pemilik & Kasir). PIN default 123456 (prototipe). */
 const AKUN_UJI: { username: string; nama: string; peran: NamaPeran; pin: string }[] = [
@@ -93,7 +94,10 @@ async function main(): Promise<void> {
   const barisPeran = await db.select().from(peran);
   const barisLini = await db.select().from(liniUsaha);
   const petaPeran = new Map(barisPeran.map((p) => [p.namaPeran, p.idPeran]));
-  const petaLini = new Map(barisLini.map((l) => [l.namaLini.toLowerCase(), l.idLini]));
+  // Lini Umum khusus pengeluaran; baris CSV yang memakainya ditolak.
+  const petaLini = new Map(
+    barisLini.filter((l) => !adalahLiniUmum(l.namaLini)).map((l) => [l.namaLini.toLowerCase(), l.idLini]),
+  );
 
   // 2. Akun uji (hash PIN baru dibuat bila akun belum ada).
   let akunDibuat = 0;

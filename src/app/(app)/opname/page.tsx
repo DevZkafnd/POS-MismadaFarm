@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Ikon from "@/components/Ikon";
+import { formatJumlah } from "@/lib/angka";
 import { hitungSelisihOpname, LABEL_STATUS_OPNAME, type StatusOpname } from "@/lib/domain/opname";
 import { izinkan, usePenggunaAktif } from "@/lib/auth/klien";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
@@ -201,7 +202,7 @@ function FormOpname({ onSukses }: { onSukses: (idOpname: number) => void }) {
                     <div className="flex flex-col">
                       <label className="text-xs font-medium text-zinc-500">Stok sistem</label>
                       <p className="min-h-11 rounded-lg bg-zinc-100 px-3 py-3 font-medium text-zinc-900">
-                        {i.stokSistem}
+                        {formatJumlah(i.stokSistem)}
                       </p>
                     </div>
                     <div className="flex flex-col">
@@ -223,7 +224,7 @@ function FormOpname({ onSukses }: { onSukses: (idOpname: number) => void }) {
                     }`}
                   >
                     <span>Selisih</span>
-                    <span>{selisih > 0 ? `+${selisih}` : selisih}</span>
+                    <span>{selisih > 0 ? `+${formatJumlah(selisih)}` : formatJumlah(selisih)}</span>
                   </div>
 
                   {selisih !== 0 && (
@@ -296,7 +297,7 @@ function CariBarang({ onPilih }: { onPilih: (b: Barang) => void }) {
             >
               <span className="font-medium text-zinc-900">{b.namaBarang}</span>
               <span className="shrink-0 text-xs text-zinc-500">
-                stok sistem {b.stokTotal} {b.satuan}
+                stok sistem {formatJumlah(b.stokTotal)} {b.satuan}
               </span>
             </button>
           ))}
@@ -389,7 +390,8 @@ function DaftarOpname({
                       {r.alasan ? <span className="text-xs text-zinc-500"> · {r.alasan}</span> : null}
                     </span>
                     <span className={r.selisih === 0 ? "text-zinc-500" : "font-medium text-amber-700"}>
-                      {r.selisih > 0 ? `+${r.selisih}` : r.selisih} {r.satuan}
+                      {r.selisih > 0 ? `+${formatJumlah(r.selisih)}` : formatJumlah(r.selisih)}{" "}
+                      {r.satuan}
                     </span>
                   </li>
                 ))}

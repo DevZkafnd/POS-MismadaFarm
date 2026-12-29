@@ -4,7 +4,8 @@ import { butuhSesi, requireIzin } from "@/lib/auth/rbac";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
 import { PERAN } from "@/lib/auth/peran";
 import { barang, liniUsaha, riwayatHarga, stokBatch } from "@/lib/db/schema";
-import { bacaJson, butuhDb, responsGalat } from "@/lib/http";
+import { tolakLiniUmum } from "@/lib/db/lini";
+import { bacaJson, butuhDb, GalatHttp, responsGalat } from "@/lib/http";
 import { catatAktivitas } from "@/lib/log";
 import { skemaBarangBaru } from "@/lib/validasi/barang";
 import { tolakBarcodeGanda } from "./barcodeGanda";
@@ -16,6 +17,9 @@ const BATAS_INDEKS = 5000;
  * GET /api/barang?q=&limit= — cari data master barang (F02 / FR-02).
  * GET /api/barang?berbarcode=1 — semua barang berbarcode, untuk indeks pindai
  * di layar Jual (K-01).
+ * GET /api/barang?favorit=1 — barang favorit di layar Jual (D-02).
+ * GET /api/barang?harga=beli_kosong|jual_kosong — barang yang harganya belum
+ * diisi (D-05, D-06), hanya untuk peran yang boleh mengubah harga.
  * Semua peran yang sudah masuk boleh mencari (kasir butuh saat melayani).
  * Harga beli disembunyikan dari kasir (Tabel 4.10: kasir tidak melihat laba-rugi).
  */
@@ -38,7 +42,17 @@ export async function GET(req: NextRequest) {
     // PENTING: Barcode dicari dengan exact match dulu, baru fallback ke ILIKE untuk nama
     // Ini mempertahankan nol di depan (0899...) dan mendukung pencarian partial nama
     const pola = `%${q}%`;
-    const syarat: (SQL | undefined)[] = [];
+    const syarat: (SQL | undefined)[] = [eq(barang.aktif, true)];
+    if (req.nextUrl.searchParams.get("favorit") === "1") syarat.push(eq(barang.favorit, true));
+    const harga = req.nextUrl.searchParams.get("harga");
+    if (harga) {
+      await requireIzin(SUMBER_DAYA.HARGA_BARANG, "lihat");
+      if (harga !== "beli_kosong" && harga !== "jual_kosong") {
+        throw new GalatHttp(400, "saringan_tidak_dikenal", "Saringan harga tidak dikenal.");
+      }
+      const kolom = harga === "beli_kosong" ? barang.hargaBeliTerakhir : barang.hargaJualAktif;
+      syarat.push(eq(barang.tipe, "barang"), eq(kolom, 0));
+    }
     if (berbarcode) syarat.push(isNotNull(barang.kodeBarcode));
     if (q) {
       // Prioritas: exact match barcode, kemudian partial match nama atau barcode
@@ -50,7 +64,7 @@ export async function GET(req: NextRequest) {
         )
       );
     }
-    const kondisi = syarat.length > 0 ? and(...syarat) : undefined;
+    const kondisi = and(...syarat);
 
     const daftar = await db
       .select({
@@ -65,6 +79,7 @@ export async function GET(req: NextRequest) {
         hargaBeliTerakhir: barang.hargaBeliTerakhir,
         stokMinimum: barang.stokMinimum,
         cepatRusak: barang.cepatRusak,
+        favorit: barang.favorit,
         stokTotal: sql<number>`coalesce((select sum(sb.jumlah_sisa) from stok_batch sb where sb.id_barang = ${barang.idBarang}), 0)::float`,
       })
       .from(barang)
@@ -76,8 +91,11 @@ export async function GET(req: NextRequest) {
     const bolehLihatHargaBeli = sesi.peran !== PERAN.KASIR;
 
     return Response.json({
+      // Daftar bisa terpotong `limit`; jumlah sebenarnya dikirim agar tidak menyesatkan.
+      total: daftar.length < limit ? daftar.length : await db.$count(barang, kondisi),
       barang: daftar.map((b) => ({
         ...b,
+        stokMinimum: Number(b.stokMinimum),
         hargaBeliTerakhir: bolehLihatHargaBeli ? b.hargaBeliTerakhir : null,
       })),
     });
@@ -101,6 +119,7 @@ export async function POST(req: NextRequest) {
     const db = butuhDb();
     const data = skemaBarangBaru.parse(await bacaJson(req));
     await tolakBarcodeGanda(db, data.kodeBarcode ?? null);
+    await tolakLiniUmum(db, data.idLini);
 
     const barangBaru = await db.transaction(async (tx) => {
       const [baru] = await tx
@@ -115,6 +134,7 @@ export async function POST(req: NextRequest) {
           hargaBeliTerakhir: data.hargaBeliTerakhir,
           stokMinimum: String(data.stokMinimum),
           cepatRusak: data.cepatRusak,
+          favorit: data.favorit ?? false,
         })
         .returning({
           idBarang: barang.idBarang,

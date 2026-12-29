@@ -14,7 +14,9 @@
     "seed": "tsx scripts/seed.ts",
     "format": "prettier --write .",
     "restore:uji": "tsx scripts/uji-restore.ts",
-    "test:e2e": "playwright test e2e/umpan-balik.spec.ts"
+    "sql": "tsx scripts/jalankan-sql.ts",
+    "daftar:harga-kosong": "tsx scripts/daftar-harga-kosong.ts",
+    "test:e2e": "playwright test e2e/umpan-balik.spec.ts e2e/temuan-live.spec.ts"
   },
   "dependencies": {
     "@neon/config": "^1.14.5",

@@ -13,13 +13,14 @@ function tautan(item: ItemMenu): string {
 }
 
 const HARAPAN: Record<string, string[]> = {
-  // Pemilik: pengelola & pengawas. Tidak melihat "Jual Barang" (Pemilik tidak menjual).
+  // Pemilik: semua menu, termasuk Jual Barang (D-01).
   [PERAN.PEMILIK]: [
     "/belanja",
     "/penerimaan",
     "/barang",
     "/opname",
     "/titip",
+    "/jual",
     "/transaksi",
     "/kasbon",
     "/retur",
@@ -52,10 +53,10 @@ describe("menu sidebar per peran", () => {
     });
   }
 
-  it("menu 'ubah'-saja (Jual Barang) hanya terlihat untuk Kasir", () => {
+  it("menu 'ubah'-saja (Jual Barang) terlihat untuk Pemilik dan Kasir (D-01)", () => {
     const jual = MENU.find((m) => m.href === "/jual")!;
     expect(jual.butuh).toBe("ubah");
-    expect(bolehMenu(PERAN.PEMILIK, jual)).toBe(false);
+    expect(bolehMenu(PERAN.PEMILIK, jual)).toBe(true);
     expect(bolehMenu(PERAN.KASIR, jual)).toBe(true);
   });
 

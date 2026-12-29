@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
 import { requireIzin } from "@/lib/auth/rbac";
 import { barang, riwayatHarga } from "@/lib/db/schema";
+import { galatHargaBeli, galatHargaJual } from "@/lib/domain/harga";
 import { bacaJson, butuhDb, GalatHttp, responsGalat } from "@/lib/http";
 import { catatAktivitas } from "@/lib/log";
 import { skemaUbahHarga } from "@/lib/validasi/barang";
@@ -31,6 +32,9 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       if (!sebelum) {
         throw new GalatHttp(404, "barang_tidak_ada", "Barang tidak ditemukan.");
       }
+      const tolak =
+        galatHargaJual(sebelum.tipe, isi.hargaJual) ?? galatHargaBeli(sebelum.tipe, isi.hargaBeli);
+      if (tolak) throw new GalatHttp(400, "harga_kosong", `${tolak}.`);
 
       await tx.insert(riwayatHarga).values({
         idBarang,

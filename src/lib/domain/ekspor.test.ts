@@ -21,11 +21,14 @@ const contoh: DataLaporan = {
       hargaJual: 12_000,
       hargaBeli: 9_000,
       marginPersen: 25,
+      labaBelumAkurat: false,
       terjual: 10,
       omzet: 120_000,
       labaKotor: 30_000,
     },
   ],
+  pengeluaranUmum: 0,
+  belumAkurat: { jumlahBarang: 0, omzetBarang: 0, omzetManual: 0 },
 };
 
 describe("bikinCsv", () => {
@@ -66,6 +69,20 @@ describe("susunSeksiLaporan (F13)", () => {
     ]);
     expect(seksi[1].baris[0]).toEqual(["Pupuk", 300_000, 120_000, 20_000, 100_000]);
     expect(seksi[2].baris[0][0]).toBe("Urea");
+  });
+
+  it("U-49 menandai margin tanpa harga beli dan menambah catatan (D-05)", () => {
+    const seksi = susunSeksiLaporan({
+      ...contoh,
+      marginBarang: [
+        { ...contoh.marginBarang[0], hargaBeli: 0, marginPersen: null, labaBelumAkurat: true },
+      ],
+      pengeluaranUmum: 5000,
+      belumAkurat: { jumlahBarang: 1, omzetBarang: 120_000, omzetManual: 0 },
+    });
+    expect(seksi[2].baris[0].slice(0, 4)).toEqual(["Urea *", 12_000, 0, "-"]);
+    expect(seksi[3].judul).toBe("Catatan");
+    expect(seksi[3].baris).toHaveLength(2);
   });
 
   it("memakai tanda '-' bila periode kosong", () => {
