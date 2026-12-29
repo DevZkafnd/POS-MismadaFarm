@@ -11,7 +11,7 @@ import { buatVideo, ean13 } from "./videoBarcode";
  */
 const PIN = process.env.E2E_PIN ?? "";
 const URL_UJI = process.env.E2E_BASE_URL ?? "http://localhost:3000";
-const BUKTI = join("docs", "bukti", "iterasi-4");
+const BUKTI = join("docs", "bukti", "iterasi-5");
 const cap = String(Date.now()).slice(-9);
 const KODE_A = ean13(`899${cap}`);
 const KODE_B = ean13(`898${cap}`);
@@ -165,6 +165,7 @@ test("U-36 K-01: izin kamera ditolak tetap bisa berjualan", async () => {
   const lain = await buka("Kasir");
   await lain.goto("/jual");
   await expect(lain.getByTestId("kamera").getByRole("alert")).toContainText(/izin/i);
+  await expect(lain.getByTestId("kamera").getByRole("alert")).toContainText("pakai tab Favorit");
   await foto(lain, "k01-izin-ditolak");
   await lain.getByLabel("Kode barcode").fill(KODE_B);
   await lain.getByRole("button", { name: "Cari", exact: true }).click();

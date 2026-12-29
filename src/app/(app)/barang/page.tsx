@@ -71,7 +71,7 @@ function LayarBarang() {
     setGalat(null);
     try {
       const hasil = await ambilDenganAsal<{ barang: Barang[]; total: number }>(
-        `/api/barang?q=${encodeURIComponent(kata)}&limit=200${harga ? `&harga=${harga}` : ""}`,
+        `/api/barang?q=${encodeURIComponent(kata)}&limit=1000${harga ? `&harga=${harga}` : ""}`,
       );
       setBarang(hasil.data.barang);
       setTotal(hasil.data.total);

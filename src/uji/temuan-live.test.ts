@@ -251,6 +251,15 @@ describe("D-05 dan D-06 harga", () => {
     expect(peringatanHarga(5000, 5000)).toBeNull();
   });
 
+  it("U-70 daftar barang tidak lagi terpotong di 200", async () => {
+    await db.execute(sql`INSERT INTO barang (nama_barang, id_lini, tipe, satuan, harga_jual_aktif, harga_beli_terakhir)
+      SELECT 'Banyak ' || n, 1, 'barang', 'pcs', 5000, 3000 FROM generate_series(1, 253) n`);
+    const { isi } = await baca(rBarang.GET(permintaan("/api/barang?q=Banyak&limit=1000")));
+    expect(isi.barang).toHaveLength(253);
+    expect(isi.total).toBe(253);
+    await db.execute(sql`UPDATE barang SET aktif = false WHERE nama_barang LIKE 'Banyak %'`);
+  });
+
   it("U-48 saringan harga kosong hanya untuk Pemilik", async () => {
     const beli0 = await barangBaru();
     const jual0 = await barangBaru();

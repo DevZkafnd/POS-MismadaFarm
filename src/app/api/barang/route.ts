@@ -11,6 +11,8 @@ import { skemaBarangBaru } from "@/lib/validasi/barang";
 import { tolakBarcodeGanda } from "./barcodeGanda";
 
 /** Pagar atas indeks barcode; jauh di atas jumlah barang warung (±120). */
+/** Cek Stok menampilkan semua barang; batas ini hanya pengaman. */
+const BATAS_DAFTAR = 1000;
 const BATAS_INDEKS = 5000;
 
 /**
@@ -36,7 +38,7 @@ export async function GET(req: NextRequest) {
     const limit = berbarcode
       ? BATAS_INDEKS
       : Number.isFinite(limitDiminta)
-        ? Math.min(Math.max(limitDiminta, 1), 200)
+        ? Math.min(Math.max(limitDiminta, 1), BATAS_DAFTAR)
         : 50;
 
     // PENTING: Barcode dicari dengan exact match dulu, baru fallback ke ILIKE untuk nama

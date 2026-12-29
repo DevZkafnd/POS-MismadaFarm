@@ -147,7 +147,7 @@ describe("pemilihan kamera", () => {
       "TidakAmanError",
       "Lain",
     ]) {
-      expect(pesanGalatKamera({ name })).toMatch(/ketik barcode atau pakai Katalog/i);
+      expect(pesanGalatKamera({ name })).toMatch(/ketik barcode atau pakai tab Favorit/i);
     }
     expect(pesanGalatKamera({ name: "NotAllowedError" })).toContain("Izin kamera ditolak");
   });
