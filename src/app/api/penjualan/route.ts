@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { SUMBER_DAYA } from "@/lib/auth/izin";
 import { requireIzin } from "@/lib/auth/rbac";
+import { tolakLiniUmum } from "@/lib/db/lini";
 import {
   barang,
   detailPenjualan,
@@ -100,6 +101,7 @@ export async function POST(req: Request) {
         if (!idLini) {
           throw new GalatHttp(400, "lini_kosong", "Item manual wajib memilih lini usaha.");
         }
+        if (!item.idBarang) await tolakLiniUmum(tx, idLini);
 
         await tx.insert(detailPenjualan).values({
           idTransaksi: isi.idTransaksi,
