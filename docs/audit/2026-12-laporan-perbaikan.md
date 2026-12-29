@@ -5,12 +5,14 @@ Tanggal: 29 Desember 2026. Kondisi awal: `2026-12-audit-kesesuaian.md`.
 | Putaran | Isi | Cabang | Keadaan |
 |---|---|---|---|
 | 1 | Umpan balik kasir: K-01, K-02, T-1 s.d. T-7 | `fix/umpan-balik-desember-2026` | Sudah di `main` (`8fd6a55`) |
-| 2 | Uji aplikasi live: D-01 s.d. D-12 | `fix/uji-live-29-desember-2026` | **Belum digabung, belum dideploy** |
+| 2 | Uji aplikasi live: D-01 s.d. D-12 | `fix/uji-live-29-desember-2026` | Digabung ke `main` pada 29 Desember 2026 |
 
-Putaran 2 menambah kolom lewat migrasi yang bisa dibatalkan. Keempat trigger tidak disentuh. Basis data produksi tidak
-diubah; semua uji memakai PostgreSQL lokal.
+Putaran 2 menambah kolom lewat migrasi yang bisa dibatalkan. Keempat trigger tidak disentuh. Semua uji yang mengubah data
+memakai PostgreSQL lokal.
 
-**Migrasi harus dijalankan di produksi sebelum putaran 2 dideploy.** Urutannya di `docs/operasional/persiapan-demo.md`.
+**Migrasi sudah dijalankan di produksi** pada 29 Desember 2026 atas persetujuan penanggung jawab, sebelum deploy. Cadangan
+produksi dibuat lebih dulu dan lulus uji pulihkan (253 barang, 18 transaksi). U-55 s.d. U-60 juga lulus di atas salinan lokal
+data produksi itu.
 
 **Yang belum terbukti:** kecepatan pindai di HP Android asli. Angka di bagian 5 berasal dari komputer dengan kamera
 tiruan. K-01 baru boleh dinyatakan selesai setelah daftar periksa bagian 7 diisi kasir.
@@ -76,7 +78,7 @@ Matriks final dua peran: semua baris kini cocok di server dan menu (U-32, `navig
 | T-4 | Tombol kecil di sudut | Tombol besar "Tambah Barang Baru" di Stok, dan pintasan di Beranda Pemilik | `35f0842`, `c8b3729` | U-37 | Diperbaiki |
 | T-5 | Commit `cfceb06` mencabut hak Kasir | Hak dikembalikan sesuai matriks, di server dan menu | `0c3a696` | U-20, U-32, U-38 | Diperbaiki |
 | T-6 | Tombol bergantung pada permintaan kedua ke server (tidak muncul bila lambat), dan tidak ada pesan sukses | Peran diambil sekali untuk seluruh aplikasi; pesan "tercatat, sisa Rp…"; baris dikunci saat bayar | `2d5eb28`, `c8b3729` | U-22, U-23, U-41 | Diperbaiki |
-| T-7 | 7 kerentanan; cadangan belum pernah teruji | 0 kerentanan; HTTPS produksi diperiksa; panduan dan uji pulihkan lokal lulus | `9dcc97a`, `a174ece` | U-42, `docs/operasional/backup-restore.md` | Diperbaiki; cadangan **produksi** belum dijalankan |
+| T-7 | 7 kerentanan; cadangan belum pernah teruji | 0 kerentanan; HTTPS produksi diperiksa; panduan dan uji pulihkan lokal lulus | `9dcc97a`, `a174ece` | U-42, `docs/operasional/backup-restore.md` | Diperbaiki; cadangan produksi pertama dibuat dan diuji pulihkan 29 Desember 2026 |
 | D-01 | Izin `PENJUALAN` Pemilik hanya "lihat" | Izin menjadi "ubah"; menu dan pintasan Jual Barang tampil; layar Jual yang sama dengan Kasir | `e7e64ee` | U-32, U-43, U-56 | Diperbaiki |
 | D-02 | Kolom favorit pernah dihapus | Kolom `favorit`; tab Favorit bertombol 112 px (≥ 10 mm); ditandai dari Ubah Barang; Katalog menjadi pencarian di dalam tab | `9f915eb`, `87025d2`, `e7e64ee` | U-45, U-55, U-56 | Diperbaiki |
 | D-03 | Data, bukan kode | Kode sudah mendukung lebih dari satu Pemilik | — | U-44 | **Menunggu** pengaktifan akun oleh pemilik |

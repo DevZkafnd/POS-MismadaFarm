@@ -1,7 +1,7 @@
 # Persiapan Demo
 
 Semua langkah di sini **mengubah atau membaca data produksi**, jadi dijalankan oleh penanggung jawab setelah setuju.
-Belum ada yang dijalankan. Skripnya sudah dicoba di basis data lokal.
+Bagian 0 **sudah dijalankan** pada 29 Desember 2026; bagian 1 s.d. 3 belum. Skripnya sudah dicoba di basis data lokal.
 
 Perintah memakai `DATABASE_URL` dari `.env.local`. Untuk Neon, pakai alamat langsung (tanpa `-pooler`).
 
